@@ -7,7 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.phys.Vec3;
-import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.*;
 import org.joml.*;
 import org.jspecify.annotations.NonNull;
 import org.zeith.hammerlib.client.flowgui.objects.*;
@@ -186,6 +186,7 @@ public class GuiObject
 		return myPathCache = String.join("/", names);
 	}
 	
+	@UnmodifiableView
 	public final List<GuiObject> getChildren()
 	{
 		return childrenView;
