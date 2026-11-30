@@ -9,16 +9,19 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
+import org.jspecify.annotations.NonNull;
 import org.zeith.hammerlib.client.flowgui.objects.*;
 import org.zeith.hammerlib.client.flowgui.util.*;
 import org.zeith.hammerlib.util.java.*;
 import org.zeith.hammerlib.util.math.Point;
 
+import java.lang.Math;
 import java.util.*;
 import java.util.function.*;
 
 @Slf4j
 public class GuiObject
+	implements Iterable<GuiObject>
 {
 	public static final int SIMULATED_MOUSE_BUTTON = -25902376;
 	
@@ -97,7 +100,7 @@ public class GuiObject
 		{
 			GuiObject c = allChildren.get(i);
 			if(c.getName().equals(path) && expectType.isInstance(c)) return expectType.cast(c);
-			for(GuiObject c2 : c.getChildren()) allChildren.add(c2);
+			for(GuiObject c2 : c) allChildren.add(c2);
 		}
 		return null;
 	}
@@ -120,7 +123,7 @@ public class GuiObject
 		{
 			GuiObject c = allChildren.get(i);
 			if(c.getName().equals(path)) return c;
-			for(GuiObject c2 : c.getChildren()) allChildren.add(c2);
+			for(GuiObject c2 : c) allChildren.add(c2);
 		}
 		return null;
 	}
@@ -133,7 +136,7 @@ public class GuiObject
 		{
 			GuiObject c = allChildren.get(i);
 			if(c.getName().equalsIgnoreCase(path)) return c;
-			for(GuiObject c2 : c.getChildren()) allChildren.add(c2);
+			for(GuiObject c2 : c) allChildren.add(c2);
 		}
 		return null;
 	}
@@ -183,7 +186,7 @@ public class GuiObject
 		return myPathCache = String.join("/", names);
 	}
 	
-	public final Iterable<GuiObject> getChildren()
+	public final List<GuiObject> getChildren()
 	{
 		return childrenView;
 	}
@@ -473,6 +476,47 @@ public class GuiObject
 		this.width = width;
 		this.height = height;
 		return this;
+	}
+	
+	public GuiObject sizeContainChildren()
+	{
+		PoseStack pose = new PoseStack();
+		
+		float minX = 0, minY = 0;
+		float maxX = 0, maxY = 0;
+		
+		for(GuiObject child : children)
+		{
+			pose.pushPose();
+			child.transform(pose);
+			
+			Matrix4f matrix = pose.last().pose();
+			
+			for(Rect2i bounds : child.getUnpositionedBounds())
+			{
+				int x1 = bounds.getX();
+				int y1 = bounds.getY();
+				int x2 = x1 + bounds.getWidth();
+				int y2 = y1 + bounds.getHeight();
+				
+				for(int i = 0; i < 4; i++)
+				{
+					float x = (i & 1) == 0 ? x1 : x2;
+					float y = (i & 2) == 0 ? y1 : y2;
+					
+					Vector3f corner = matrix.transformPosition(x, y, 0, new Vector3f());
+					
+					minX = Math.min(minX, corner.x);
+					minY = Math.min(minY, corner.y);
+					maxX = Math.max(maxX, corner.x);
+					maxY = Math.max(maxY, corner.y);
+				}
+			}
+			
+			pose.popPose();
+		}
+		
+		return size(maxX - minX, maxY - minY);
 	}
 	
 	public GuiObject pivot(float x, float y)
@@ -951,5 +995,11 @@ public class GuiObject
 			tooltip.render(gfx, font, (int) x, (int) y);
 		}
 		ps.popPose();
+	}
+	
+	@Override
+	public @NonNull Iterator<GuiObject> iterator()
+	{
+		return childrenView.iterator();
 	}
 }

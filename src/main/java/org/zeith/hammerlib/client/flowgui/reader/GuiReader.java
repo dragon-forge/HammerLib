@@ -194,7 +194,7 @@ public abstract class GuiReader<T extends GuiObject>
 								if(child.elementWidth.get() <= 0F) child.elementWidth.set(scene.getUnscaledWidth());
 								if(child.elementHeight.get() <= 0F) child.elementHeight.set(scene.getUnscaledHeight());
 								List<GuiObject> chs = new ArrayList<>();
-								scene.getChildren().forEach(chs::add);
+								scene.forEach(chs::add);
 								for(GuiObject ch : chs)
 								{
 									scene.removeChild(ch.getName());
