@@ -1,22 +1,21 @@
 package org.zeith.hammerlib.client.flowgui;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.*;
 import lombok.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.*;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 @Builder
 @With
@@ -30,6 +29,27 @@ public record Graphics(GuiGraphics gfx, Minecraft game, float partialTime, boole
 	public void fill(int minX, int minY, int maxX, int maxY, int color)
 	{
 		gfx.fill(minX, minY, maxX, maxY, color);
+	}
+	
+	public void fillF(float minX, float minY, float maxX, float maxY, int color)
+	{
+		fillF(minX, minY, maxX, maxY, 0F, color);
+	}
+	
+	public void fillF(float minX, float minY, float maxX, float maxY, float z, int color)
+	{
+		var bufs = gfx.bufferSource();
+		
+		Matrix4f matrix4f = gfx.pose().last().pose();
+		
+		VertexConsumer vc = bufs.getBuffer(RenderType.gui());
+		
+		vc.addVertex(matrix4f, minX, minY, z).setColor(color);
+		vc.addVertex(matrix4f, minX, maxY, z).setColor(color);
+		vc.addVertex(matrix4f, maxX, maxY, z).setColor(color);
+		vc.addVertex(matrix4f, maxX, minY, z).setColor(color);
+		
+		gfx.flush();
 	}
 	
 	public void renderItemDecorations(Font font, ItemStack stack, int x, int y)
