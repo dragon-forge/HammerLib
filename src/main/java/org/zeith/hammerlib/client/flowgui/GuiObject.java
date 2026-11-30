@@ -347,7 +347,7 @@ public class GuiObject
 	public GuiObject centerYInParent()
 	{
 		if(parent == null) return this;
-		return centeredY(parent.getUnscaledWidth());
+		return centeredY(parent.getUnscaledHeight());
 	}
 	
 	public GuiObject leftInParent()
