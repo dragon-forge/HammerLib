@@ -1,52 +1,76 @@
 package org.zeith.hammerlib.abstractions.recipes;
 
+import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.crafting.*;
 import net.neoforged.bus.api.Event;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.UnmodifiableView;
 import org.zeith.hammerlib.HammerLib;
+import org.zeith.hammerlib.event.listeners.TagsUpdateListener;
 import org.zeith.hammerlib.util.java.Cast;
 import org.zeith.hammerlib.util.java.consumers.Consumer2;
 import org.zeith.hammerlib.util.java.tuples.*;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 public class RecipeVisualizationRegistry
 {
-	private final Map<RecipeType<?>, IRecipeVisualizer<?, ?>> VIS_REGISTRY = new ConcurrentHashMap<>();
+	private final Map<RecipeType<?>, IRecipeVisualizer<?, ?>> registry = new HashMap<>();
+	private final List<IAnvilRepairVisualizer> anvilRepairRegistry = new ArrayList<>();
 	
-	public <T extends Recipe<?>> void register(RecipeType<T> type, IRecipeVisualizer<T, ?> visualizer)
+	protected <T extends Recipe<?>> void register(RecipeType<T> type, IRecipeVisualizer<T, ?> visualizer)
 	{
-		VIS_REGISTRY.put(type, visualizer);
+		synchronized(registry)
+		{
+			registry.put(type, visualizer);
+		}
+	}
+	
+	@UnmodifiableView
+	public List<IAnvilRepairVisualizer> getAnvilRepairRegistry()
+	{
+		return Collections.unmodifiableList(anvilRepairRegistry);
+	}
+	
+	protected void registerAnvilRepair(IAnvilRepairVisualizer repair)
+	{
+		synchronized(anvilRepairRegistry)
+		{
+			anvilRepairRegistry.add(repair);
+		}
 	}
 	
 	public <T extends Recipe<?>> Optional<IRecipeVisualizer<T, ?>> getVisualizer(RecipeType<T> type)
 	{
-		return Optional.ofNullable(Cast.cast(VIS_REGISTRY.get(type)));
+		return Optional.ofNullable(Cast.cast(registry.get(type)));
 	}
 	
 	public Stream<RecipeType<?>> getVisualizedRecipeTypes()
 	{
-		return VIS_REGISTRY.keySet().stream();
+		return registry.keySet().stream();
 	}
 	
 	public Stream<Tuple2<RecipeType<?>, IRecipeVisualizer<?, ?>>> getVisualizedEntries()
 	{
-		return VIS_REGISTRY.entrySet()
-				.stream()
-				.map(e -> Tuples.immutable(e.getKey(), e.getValue()));
+		return registry.entrySet()
+		               .stream()
+		               .map(e -> Tuples.immutable(e.getKey(), e.getValue()));
 	}
 	
 	public void reload()
 	{
-		VIS_REGISTRY.clear();
-		HammerLib.postEvent(new RegisterRecipeVisualizationEvent(this));
-		HammerLib.postNeoEvent(new RegisterRecipeVisualizationEvent(this));
+		registry.clear();
+		anvilRepairRegistry.clear();
+		
+		var evt = new RegisterRecipeVisualizationEvent(this);
+		HammerLib.postEvent(evt);
+		HammerLib.postNeoEvent(evt);
+		
 		for(RecipeType<?> type : BuiltInRegistries.RECIPE_TYPE)
 		{
 			if(type instanceof IVisualizedRecipeType<?> visual)
@@ -75,9 +99,34 @@ public class RecipeVisualizationRegistry
 			return registry;
 		}
 		
+		public RegistryAccess getRegistries()
+		{
+			return TagsUpdateListener.getRegistryAccess();
+		}
+		
 		public <T extends Recipe<?>> void register(RecipeType<T> type, IRecipeVisualizer<T, ?> visualizer)
 		{
 			registry.register(type, visualizer);
+		}
+		
+		public void registerAnvilRepair(Ingredient repairIngredient, ItemStack... repairables)
+		{
+			registerAnvilRepair(repairIngredient, true, true, NonNullList.of(ItemStack.EMPTY, repairables));
+		}
+		
+		public void registerAnvilRepair(Ingredient repairIngredient, boolean showRepairWithMaterial, boolean showRepairWithSelf, ItemStack... repairables)
+		{
+			registerAnvilRepair(repairIngredient, showRepairWithMaterial, showRepairWithSelf, NonNullList.of(ItemStack.EMPTY, repairables));
+		}
+		
+		public void registerAnvilRepair(Ingredient repairIngredient, boolean showRepairWithMaterial, boolean showRepairWithSelf, List<ItemStack> repairables)
+		{
+			registerAnvilRepair(new IAnvilRepairVisualizer.SimpleAnvilRepairVisual(repairIngredient, repairables, showRepairWithMaterial, showRepairWithSelf));
+		}
+		
+		public void registerAnvilRepair(IAnvilRepairVisualizer repair)
+		{
+			registry.registerAnvilRepair(repair);
 		}
 	}
 	

@@ -38,6 +38,6 @@ public class GleamEmitterRegistryMixin
 		
 		var cl = gb.produceColoredLight(level, x, y, z, state, STATIC_LIGHT_PARTIAL_TICK);
 		if(cl == null) return;
-		cir.setReturnValue(GleamLight.create(cl.x, cl.y, cl.z, cl.r, cl.g, cl.b, cl.radius, cl.a * 2.5F, cl.r == 0F && cl.g == 0F && cl.b == 0F, true));
+		cir.setReturnValue(GleamLight.create(cl.x, cl.y, cl.z, cl.r, cl.g, cl.b, cl.radius, cl.a, cl.r == 0F && cl.g == 0F && cl.b == 0F, true));
 	}
 }

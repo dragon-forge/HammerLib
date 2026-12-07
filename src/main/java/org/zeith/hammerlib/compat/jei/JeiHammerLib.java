@@ -3,7 +3,7 @@ package org.zeith.hammerlib.compat.jei;
 import com.google.common.base.Preconditions;
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.*;
-import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.constants.*;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import org.zeith.hammerlib.HammerLib;
 import org.zeith.hammerlib.abstractions.recipes.*;
 import org.zeith.hammerlib.client.screen.IAdvancedGui;
+import org.zeith.hammerlib.compat.jei.anvil.AnvilJeiHelper;
 import org.zeith.hammerlib.core.RecipeHelper;
 import org.zeith.hammerlib.proxy.HLConstants;
 import org.zeith.hammerlib.util.java.Cast;
@@ -124,6 +125,15 @@ public class JeiHammerLib
 			registerRecipesFor(registration, (RecipeType) type, jeiRT, (IRecipeVisualizer) tup.b());
 		});
 		
+		var ingredientManager = registration.getIngredientManager();
+		var reg = ingredientManager.getIngredientHelper(VanillaTypes.ITEM_STACK);
+		var anvilRecipes = visRegistry
+				.getAnvilRepairRegistry()
+				.stream()
+				.flatMap(new AnvilJeiHelper(reg, registration.getVanillaRecipeFactory())::getRepairRecipes)
+				.toList();
+		registration.addRecipes(RecipeTypes.ANVIL, anvilRecipes);
+		
 		HammerLib.EVENT_BUS.post(new RecipeVisualizationRegistry.RegisterIngredientInfoEvent(
 				registration::addItemStackInfo,
 				(fluidStacks, components) ->
@@ -202,7 +212,7 @@ public class JeiHammerLib
 		              .stream()
 		              .map(ScanDataHelper.ModAwareAnnotationData::getOwnerClass)
 		              .filter(raw -> AbstractContainerScreen.class.isAssignableFrom(raw) &&
-		                             IAdvancedGui.class.isAssignableFrom(raw))
+							  IAdvancedGui.class.isAssignableFrom(raw))
 		              .forEach(f -> registration.addGuiContainerHandler(f.asSubclass(AbstractContainerScreen.class), Cast.cast(AdvancedGuiToJeiWrapper.get())));
 	}
 	
