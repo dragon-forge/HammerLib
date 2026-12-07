@@ -1,8 +1,8 @@
 package org.zeith.hammerlib.api.proxy;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import org.zeith.hammerlib.HammerLib;
 
 public interface IClientProxy
 		extends IProxy
@@ -10,13 +10,12 @@ public interface IClientProxy
 	@Override
 	default Player getClientPlayer()
 	{
-		return HammerLib.PROXY.getClientPlayer();
+		return Minecraft.getInstance().player;
 	}
 	
 	@Override
 	default Level getClientLevel()
 	{
-		var p = getClientPlayer();
-		return p != null ? p.level() : null;
+		return Minecraft.getInstance().level;
 	}
 }

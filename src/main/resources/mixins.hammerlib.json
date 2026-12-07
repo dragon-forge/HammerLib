@@ -29,6 +29,7 @@
     "languages.ServerLanguageMixin"
   ],
   "client": [
+    "compat.gleam.GleamEmitterRegistryMixin",
     "client.AbstractContainerScreenMixin",
     "client.ClientLevelMixin",
     "client.MinecraftMixin",
