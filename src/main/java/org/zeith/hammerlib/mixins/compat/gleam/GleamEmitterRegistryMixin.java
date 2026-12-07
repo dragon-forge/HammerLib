@@ -9,6 +9,8 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.zeith.hammerlib.api.lighting.impl.IGlowingBlock;
 
+import static org.zeith.hammerlib.api.lighting.impl.IGlowingBlock.STATIC_LIGHT_PARTIAL_TICK;
+
 @Mixin(GleamEmitterRegistry.class)
 public class GleamEmitterRegistryMixin
 {
@@ -30,13 +32,12 @@ public class GleamEmitterRegistryMixin
 	)
 	private static void HammerLib_createLight(BlockState state, int x, int y, int z, CallbackInfoReturnable<GleamLight> cir)
 	{
-		Minecraft mc;
 		Level level;
-		if(!(state.getBlock() instanceof IGlowingBlock gb) || (level = (mc = Minecraft.getInstance()).level) == null)
+		if(!(state.getBlock() instanceof IGlowingBlock gb) || (level = Minecraft.getInstance().level) == null)
 			return;
 		
-		var cl = gb.produceColoredLight(level, x, y, z, state, mc.getTimer().getGameTimeDeltaPartialTick(true));
+		var cl = gb.produceColoredLight(level, x, y, z, state, STATIC_LIGHT_PARTIAL_TICK);
 		if(cl == null) return;
-		cir.setReturnValue(GleamLight.create(cl.x, cl.y, cl.z, cl.r, cl.g, cl.b, cl.radius, cl.a * 50F, cl.r == 0F && cl.g == 0F && cl.b == 0F, true));
+		cir.setReturnValue(GleamLight.create(cl.x, cl.y, cl.z, cl.r, cl.g, cl.b, cl.radius, cl.a * 2.5F, cl.r == 0F && cl.g == 0F && cl.b == 0F, true));
 	}
 }
