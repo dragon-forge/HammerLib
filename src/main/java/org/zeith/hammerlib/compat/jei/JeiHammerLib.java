@@ -149,7 +149,7 @@ public class JeiHammerLib
 			RecipeType<R> recipeType, mezz.jei.api.recipe.RecipeType<T> type,
 			IRecipeVisualizer<R, T> visualizer)
 	{
-		var lst = getRecipes(recipeType).map(visualizer::visualize).toList();
+		var lst = getRecipes(recipeType).map(visualizer::visualize).filter(Objects::nonNull).toList();
 		reg.addRecipes(type, lst);
 	}
 	

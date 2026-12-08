@@ -64,6 +64,10 @@ public class FlowguiImageReader
 	@AllowedValues(AllowedValues.NON_NEGATIVE_FLOAT)
 	public static final @Default("256") String KEY_FILE_HEIGHT = "file-height";
 	
+	@AllowJS
+	@AllowedValues(AllowedValues.HEX_COLOR)
+	public static final @Default("#FFFFFF") String KEY_TINT = "tint";
+	
 	@Override
 	protected GuiImageObject readObject(KeyMap map, String name, IDataNode node)
 	{
@@ -80,11 +84,11 @@ public class FlowguiImageReader
 		
 		boolean drivingWidth =
 				driveFloat(ctx, KEY_RENDER_WIDTH, null, false, image.elementWidth::set)
-				|| node.keys().contains(KEY_RENDER_WIDTH);
+						|| node.keys().contains(KEY_RENDER_WIDTH);
 		
 		boolean drivingHeight =
 				driveFloat(ctx, KEY_RENDER_HEIGHT, null, false, image.elementHeight::set)
-				|| node.keys().contains(KEY_RENDER_HEIGHT);
+						|| node.keys().contains(KEY_RENDER_HEIGHT);
 		
 		driveFloat(ctx, KEY_IMAGE_WIDTH, null, false, v ->
 				{
@@ -98,6 +102,8 @@ public class FlowguiImageReader
 					if(!drivingHeight) image.elementHeight.set(v);
 				}
 		);
+		
+		driveColor(ctx, KEY_TINT, 0xFFFFFFFF, false, image::setTintColor);
 		
 		driveFloat(ctx, KEY_FILE_WIDTH, 256F, false, image.fileWidth::set);
 		driveFloat(ctx, KEY_FILE_HEIGHT, 256F, false, image.fileHeight::set);

@@ -25,6 +25,12 @@ public class GuiStencilObject
 	@Override
 	protected void renderChildren(Graphics g, Point globalMousePos)
 	{
+		if(stencilChildren.isEmpty())
+		{
+			super.renderChildren(g, globalMousePos);
+			return;
+		}
+		
 		try(var s = GLStencil.of())
 		{
 			s.populateStencil(g.gfx(), g2 ->

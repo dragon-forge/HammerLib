@@ -29,6 +29,14 @@ public class FlowguiScreen<T extends AbstractContainerMenu>
 	}
 	
 	@Override
+	public boolean mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY)
+	{
+		if(root != null && root.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY))
+			return true;
+		return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
+	}
+	
+	@Override
 	protected void renderLabels(GuiGraphics pose, int mouseX, int mouseY)
 	{
 		renderForeground(pose, mouseX, mouseY);

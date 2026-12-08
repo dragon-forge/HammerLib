@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.zeith.hammerlib.client.flowgui.*;
+import org.zeith.hammerlib.util.colors.ColorHelper;
 import org.zeith.hammerlib.util.java.DirectStorage;
 
 import java.util.function.Supplier;
@@ -51,6 +52,13 @@ public class GuiImageObject
 		this.txWidth = txWidth;
 		this.txHeight = txHeight;
 		size(imgWidth, imgHeight);
+	}
+	
+	public GuiImageObject setTintColor(int argb)
+	{
+		this.color = Vec3.fromRGB24(0xFFFFFFFF);
+		this.alpha = ColorHelper.getAlpha(argb);
+		return this;
 	}
 	
 	@Override

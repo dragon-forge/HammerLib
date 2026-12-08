@@ -37,6 +37,17 @@ public class GuiObjectBuilder
 		return new GuiSlotLinkObject(name).bindToSlot(slot);
 	}
 	
+	public GuiColorRectObject rect(
+			int color,
+			float width, float height
+	)
+	{
+		GuiColorRectObject rect = new GuiColorRectObject(name);
+		rect.setColor(color);
+		rect.size(width, height);
+		return rect;
+	}
+	
 	public GuiImageObject fullImage(
 			ResourceLocation tex,
 			float width, float height
