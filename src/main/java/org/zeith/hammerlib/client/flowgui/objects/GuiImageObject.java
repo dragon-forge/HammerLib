@@ -56,7 +56,7 @@ public class GuiImageObject
 	
 	public GuiImageObject setTintColor(int argb)
 	{
-		this.color = Vec3.fromRGB24(0xFFFFFFFF);
+		this.color = Vec3.fromRGB24(argb);
 		this.alpha = ColorHelper.getAlpha(argb);
 		return this;
 	}
