@@ -42,7 +42,6 @@ public class JeiHammerLib
 	{
 		Container.active = this;
 		
-		
 		// Default JEI values. Mods may register this at any point they see fit.
 		registerType(ItemStack.class, VanillaTypes.ITEM_STACK);
 		registerType(FluidStack.class, NeoForgeTypes.FLUID_STACK);
@@ -53,9 +52,9 @@ public class JeiHammerLib
 		Class<?> cl = type;
 		do
 		{
-			cl = cl.getSuperclass();
 			if(INGREDIENT_TYPES.containsKey(cl))
 				return Cast.cast(Optional.of(INGREDIENT_TYPES.get(cl)));
+			cl = cl.getSuperclass();
 		} while(cl != null);
 		return Optional.empty();
 	}

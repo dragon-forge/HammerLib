@@ -2,29 +2,28 @@ package org.zeith.hammerlib.core.adapter;
 
 import com.google.common.base.Suppliers;
 import net.minecraft.Util;
-import net.minecraft.core.NonNullList;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import org.zeith.hammerlib.api.items.CreativeTab;
-import org.zeith.hammerlib.api.items.ITabItem;
+import org.zeith.hammerlib.api.items.*;
+import org.zeith.hammerlib.event.listeners.TagsUpdateListener;
 import org.zeith.hammerlib.util.java.Cast;
-import org.zeith.hammerlib.util.java.tuples.Tuple2;
-import org.zeith.hammerlib.util.java.tuples.Tuples;
+import org.zeith.hammerlib.util.java.tuples.*;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Function;
-import java.util.function.Supplier;
+import java.util.function.*;
 import java.util.stream.Collectors;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber
 public class CreativeTabAdapter
 {
 	private static final List<Tuple2<ItemLike, CreativeTab[]>> REGISTRARS = new ArrayList<>();
+	private static final ThreadLocal<BuildCreativeModeTabContentsEvent> CONTEXT_EVENT = new ThreadLocal<>();
 	
 	private static final List<CreativeTab> CUSTOM_TABS = new ArrayList<>();
 	private static final Map<CreativeModeTab, CreativeTab> REGISTERED = new ConcurrentHashMap<>();
@@ -48,21 +47,34 @@ public class CreativeTabAdapter
 	@SubscribeEvent
 	public static void populate(BuildCreativeModeTabContentsEvent e)
 	{
-		Set<ItemStack> items = ItemStackLinkedSet.createTypeAndComponentsSet();
-		
-		CreativeTab tab = REGISTERED.get(e.getTab());
-		if(tab != null)
+		CONTEXT_EVENT.set(e);
+		try
 		{
-			for(ItemLike item : tab.contents())
+			Set<ItemStack> items = ItemStackLinkedSet.createTypeAndComponentsSet();
+			
+			CreativeTab tab = REGISTERED.get(e.getTab());
+			if(tab != null)
 			{
-				if(item instanceof ITabItem)
-					continue;
-				items.add(item.asItem().getDefaultInstance());
+				for(ItemLike item : tab.contents())
+				{
+					if(item instanceof ITabItem)
+						continue;
+					items.add(item.asItem().getDefaultInstance());
+				}
 			}
+			
+			for(ITabItem item : CUSTOM_TAB_ITEMS.get()) item.fillItemCategory(e.getTab(), items);
+			e.acceptAll(items);
+		} finally
+		{
+			CONTEXT_EVENT.remove();
 		}
-		
-		for(ITabItem item : CUSTOM_TAB_ITEMS.get()) item.fillItemCategory(e.getTab(), items);
-		e.acceptAll(items);
+	}
+	
+	public static HolderLookup.Provider contextRegistryAccess()
+	{
+		var e = CONTEXT_EVENT.get();
+		return e != null ? e.getParameters().holders() : TagsUpdateListener.getRegistryAccess();
 	}
 	
 	public static Map<CreativeModeTab, CreativeTab> getRegistered()

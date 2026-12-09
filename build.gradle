@@ -131,7 +131,7 @@ dependencies {
         implementation "mezz.jei:jei-${mc_version}-neoforge:${config.jei_version}"
     }
 
-    compileOnly "net.caffeinemc:sodium-neoforge-api:0.8.13+mc1.21.1"
+    compileOnly "net.caffeinemc:sodium-neoforge-api:0.8.15+mc1.21.1"
 
     def libraries = new File(file("libraries"), "${mc_version}")
     if (!libraries.isDirectory()) libraries.mkdirs()
@@ -193,6 +193,22 @@ dependencies {
             }
         }
     } else libDir.mkdir();
+}
+
+def mainCompileClasspath = sourceSets.main.compileClasspath
+
+sourceSets {
+    compileApiStub {
+        java.srcDir 'src/compileApiStub/java'
+        compileClasspath = mainCompileClasspath
+    }
+}
+
+sourceSets.main.compileClasspath =
+        files(sourceSets.compileApiStub.output, mainCompileClasspath)
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('compileCompileApiStubJava')
 }
 
 def resourceTargets = ['META-INF/neoforge.mods.toml', 'pack.mcmeta']

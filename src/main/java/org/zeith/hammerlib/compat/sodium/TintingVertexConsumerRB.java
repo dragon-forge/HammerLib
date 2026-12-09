@@ -27,6 +27,13 @@ public class TintingVertexConsumerRB
 	}
 	
 	@Override
+	public void sodium$push(MemoryStack stack, long ptr, int count, VertexFormat format)
+	{
+		transform(ptr, count, format, r, g, b, a);
+		writer.sodium$push(stack, ptr, count, format);
+	}
+	
+	@Override
 	public void push(MemoryStack stack, long ptr, int count, VertexFormat format)
 	{
 		transform(ptr, count, format, r, g, b, a);

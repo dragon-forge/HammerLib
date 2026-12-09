@@ -17,18 +17,18 @@ import java.util.stream.Collectors;
 @EventBusSubscriber
 public class TagsUpdateListener
 {
-	private static SidedLocal<RegistryAccess> registryAccess = SidedLocal.initializeForBoth(() -> RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
-	private static Map<ResourceKey<? extends Registry>, Map> tagCache = new HashMap<>();
+	private static final SidedLocal<RegistryAccess> REGISTRY_ACCESS = SidedLocal.initializeForBoth(() -> RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+	private static final Map<ResourceKey<? extends Registry>, Map> TAG_CACHE = new HashMap<>();
 	
 	public static final ICondition.IContext REMOTE_TAG_ACCESS = new ICondition.IContext()
 	{
 		@Override
 		public <T> Map<ResourceLocation, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry)
 		{
-			if(tagCache.containsKey(registry))
-				return tagCache.get(registry);
+			if(TAG_CACHE.containsKey(registry))
+				return TAG_CACHE.get(registry);
 			
-			Map<ResourceLocation, Collection<Holder<T>>> gen = registryAccess
+			Map<ResourceLocation, Collection<Holder<T>>> gen = REGISTRY_ACCESS
 					.get()
 					.registry(registry)
 					.map(Registry::getTags)
@@ -40,7 +40,7 @@ public class TagsUpdateListener
 							)
 					);
 			
-			tagCache.put(registry, gen);
+			TAG_CACHE.put(registry, gen);
 			
 			return gen;
 		}
@@ -48,12 +48,12 @@ public class TagsUpdateListener
 	
 	public static RegistryAccess getRegistryAccess()
 	{
-		return registryAccess.get();
+		return REGISTRY_ACCESS.get();
 	}
 	
 	public static RegistryAccess getRegistryAccess(LogicalSide side)
 	{
-		return registryAccess.get(side);
+		return REGISTRY_ACCESS.get(side);
 	}
 	
 	@SubscribeEvent
@@ -61,11 +61,11 @@ public class TagsUpdateListener
 	{
 		if(e.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED)
 		{
-			registryAccess.set(LogicalSide.CLIENT, e.getRegistryAccess());
-			tagCache.clear();
+			REGISTRY_ACCESS.set(LogicalSide.CLIENT, e.getRegistryAccess());
+			TAG_CACHE.clear();
 		} else if(e.getUpdateCause() == TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD)
 		{
-			registryAccess.set(LogicalSide.SERVER, e.getRegistryAccess());
+			REGISTRY_ACCESS.set(LogicalSide.SERVER, e.getRegistryAccess());
 		}
 	}
 }
