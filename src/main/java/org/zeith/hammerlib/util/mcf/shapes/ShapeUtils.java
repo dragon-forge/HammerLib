@@ -11,9 +11,31 @@ import java.util.stream.Stream;
 
 public class ShapeUtils
 {
+	public static VoxelShape[][] createHorizontalShapes(VoxelShape[] northShapes)
+	{
+		VoxelShape[][] shapes = new VoxelShape[4][northShapes.length];
+		for(var dir : Direction.Plane.HORIZONTAL)
+		{
+			VoxelShape[] bites = northShapes.clone();
+			for(int i = 0; i < bites.length; i++)
+				bites[i] = ShapeUtils.rotateNorthShape(bites[i], dir);
+			shapes[dir.get2DDataValue()] = bites;
+		}
+		return shapes;
+	}
+	
+	public static VoxelShape[] createHorizontalShapes(VoxelShape northShape)
+	{
+		VoxelShape[] shapes = new VoxelShape[4];
+		for(var dir : Direction.Plane.HORIZONTAL)
+			shapes[dir.get2DDataValue()] = ShapeUtils.rotateNorthShape(northShape, dir);
+		return shapes;
+	}
+	
 	public static VoxelShape rotateNorthShape(VoxelShape shape, Direction rotationIn)
 	{
-		return join(shape.toAabbs()
+		return join(shape
+				.toAabbs()
 				.stream()
 				.map(aabb -> AABBUtils.rotateNorthBox(aabb, rotationIn))
 				.map(Shapes::create)
@@ -22,7 +44,8 @@ public class ShapeUtils
 	
 	public static VoxelShape rotate(VoxelShape shape, Rotation rotationIn)
 	{
-		return join(shape.toAabbs()
+		return join(shape
+				.toAabbs()
 				.stream()
 				.map(aabb -> AABBUtils.rotate(aabb, rotationIn))
 				.map(Shapes::create)
@@ -31,7 +54,8 @@ public class ShapeUtils
 	
 	public static VoxelShape join(Stream<VoxelShape> boxes)
 	{
-		return boxes.reduce((a, b) -> Shapes.joinUnoptimized(a, b, BooleanOp.OR))
+		return boxes
+				.reduce((a, b) -> Shapes.joinUnoptimized(a, b, BooleanOp.OR))
 				.map(VoxelShape::optimize)
 				.orElseGet(Shapes::empty);
 	}

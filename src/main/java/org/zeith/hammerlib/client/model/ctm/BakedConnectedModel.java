@@ -31,7 +31,8 @@ public class BakedConnectedModel
 	protected final AABB boundary;
 	protected final RenderTypeGroup renderTypes;
 	
-	protected DirectionalQuadSet[] faces;
+	protected final DirectionalQuadSet[] faces;
+	protected final boolean ambientOcclusion;
 	
 	protected final ChunkRenderTypeSet blockRenderTypes;
 	protected final List<RenderType> itemRenderTypes;
@@ -39,13 +40,14 @@ public class BakedConnectedModel
 	
 	private static final FaceData EMPTY_FACE = FaceData.standalone();
 	
-	public BakedConnectedModel(@Unmodifiable Map<String, CTMTextureSpriteProvider> textures, ConnectedModelUvs uv, AABB boundary, RenderTypeGroup renderTypes)
+	public BakedConnectedModel(@Unmodifiable Map<String, CTMTextureSpriteProvider> textures, ConnectedModelUvs uv, AABB boundary, RenderTypeGroup renderTypes, boolean ambientOcclusion)
 	{
 		this.particle = textures.get("particle");
 		this.textures = textures;
 		this.uv = uv;
 		this.boundary = boundary;
 		this.faces = makeQuads();
+		this.ambientOcclusion = ambientOcclusion;
 		
 		this.renderTypes = renderTypes;
 		this.blockRenderTypes = !renderTypes.isEmpty() ? ChunkRenderTypeSet.of(renderTypes.block()) : null;
@@ -111,7 +113,7 @@ public class BakedConnectedModel
 	@Override
 	public boolean useAmbientOcclusion()
 	{
-		return false;
+		return ambientOcclusion;
 	}
 	
 	@Override

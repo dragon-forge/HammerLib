@@ -8,7 +8,8 @@ import java.util.function.Consumer;
 public enum JeiKeyRole
 {
 	RECIPES(ing -> IJeiPluginHL.get().showRecipes(ing)),
-	USES(ing -> IJeiPluginHL.get().showUses(ing));
+	USES(ing -> IJeiPluginHL.get().showUses(ing)),
+	BOOKMARK(ing -> IJeiPluginHL.get().bookmark(ing));
 	
 	private Consumer<Object> sendToJei;
 	

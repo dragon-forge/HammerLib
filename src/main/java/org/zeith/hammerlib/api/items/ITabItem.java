@@ -2,8 +2,7 @@ package org.zeith.hammerlib.api.items;
 
 import net.minecraft.world.item.*;
 
-import java.util.Collections;
-import java.util.Set;
+import java.util.*;
 
 public interface ITabItem
 {
@@ -28,5 +27,15 @@ public interface ITabItem
 		{
 			items.add(((Item) this).getDefaultInstance());
 		}
+	}
+	
+	default float getItemCategoryWeight(CreativeTab tab)
+	{
+		return 0F;
+	}
+	
+	default boolean shouldAddLastInCategory(CreativeTab tab)
+	{
+		return true;
 	}
 }

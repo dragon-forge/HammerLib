@@ -1,5 +1,5 @@
 # Mod Info
-mod_version=21.1.40-rc10
+mod_version=21.1.41
 build_candidate=true
 
 # Mod dependencies
@@ -30,7 +30,7 @@ modrinth_project=PlkSuVtM
 release_type=release
 
 # Keeping track of latest git commit for changelog generation!
-last_git_commit=83aabbb44847d26
+last_git_commit=874f2b0d1073d8b
 
 # List of mods separated by ;
 # If a specific mod for one platform is needed, @m: or @c: prefixes are used.

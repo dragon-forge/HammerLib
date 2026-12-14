@@ -1,6 +1,7 @@
 package org.zeith.hammerlib.api.blocks;
 
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.Block;
 
 /**
  * Interface to be implemented by blocks that have custom {@link BlockItem}s.
@@ -12,5 +13,13 @@ public interface ICustomBlockItem
 	 *
 	 * @return the custom {@link BlockItem} for this block
 	 */
-	BlockItem createBlockItem();
+	default BlockItem createBlockItem()
+	{
+		return new BlockItem((Block) this, new Item.Properties());
+	}
+	
+	default BlockItem createBlockItem(Item.Properties properties)
+	{
+		return createBlockItem();
+	}
 }

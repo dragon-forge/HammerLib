@@ -21,6 +21,8 @@ public interface IJeiPluginHL
 	
 	void showUses(Object o);
 	
+	void bookmark(Object o);
+	
 	class Container
 	{
 		static IJeiPluginHL active = new IJeiPluginHL()
@@ -44,6 +46,11 @@ public interface IJeiPluginHL
 			
 			@Override
 			public void showUses(Object o)
+			{
+			}
+			
+			@Override
+			public void bookmark(Object o)
 			{
 			}
 		};

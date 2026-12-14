@@ -1,32 +1,25 @@
 package org.zeith.hammerlib.core.adapter;
 
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.Item;
+import net.minecraft.resources.*;
+import net.minecraft.world.item.*;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.fml.ModLoadingContext;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.event.lifecycle.*;
 import net.neoforged.fml.javafmlmod.FMLModContainer;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.apache.logging.log4j.LogManager;
 import org.zeith.api.registry.RegistryMapping;
 import org.zeith.hammerlib.HammerLib;
 import org.zeith.hammerlib.annotations.*;
-import org.zeith.hammerlib.annotations.ap.AnnotationProcessorRegistry;
-import org.zeith.hammerlib.annotations.ap.IAPContext;
+import org.zeith.hammerlib.annotations.ap.*;
 import org.zeith.hammerlib.annotations.client.ClientSetup;
 import org.zeith.hammerlib.api.blocks.*;
-import org.zeith.hammerlib.api.fml.ICustomRegistrar;
-import org.zeith.hammerlib.api.fml.IRegisterListener;
+import org.zeith.hammerlib.api.fml.*;
 import org.zeith.hammerlib.api.items.CreativeTab;
-import org.zeith.hammerlib.util.java.Cast;
-import org.zeith.hammerlib.util.java.ReflectionUtil;
-import org.zeith.hammerlib.util.java.tuples.Tuple2;
-import org.zeith.hammerlib.util.java.tuples.Tuples;
+import org.zeith.hammerlib.util.java.*;
+import org.zeith.hammerlib.util.java.tuples.*;
 import org.zeith.hammerlib.util.mcf.Resources;
 
 import java.lang.reflect.*;
@@ -164,18 +157,21 @@ public class RegistryAdapter
 			Block blk = e.a();
 			if(blk instanceof INoItemBlock) continue;
 			BlockItem item;
-			IItemPropertySupplier gen = Cast.cast(blk, IItemPropertySupplier.class);
-			if(blk instanceof ICustomBlockItem) item = ((ICustomBlockItem) blk).createBlockItem();
-			else
-			{
-				Item.Properties def = new Item.Properties();
-				Item.Properties props = gen != null ? gen.createItemProperties(def) : def;
-				item = new BlockItem(blk, props);
-				if(blk instanceof ICreativeTabBlock t)
-					t.getCreativeTab().add(item);
-			}
 			
-			grabber.accept(e.b(), Cast.cast(item));
+			IItemPropertySupplier gen = Cast.cast(blk, IItemPropertySupplier.class);
+			Item.Properties props = gen != null ? gen.createItemProperties(new Item.Properties()) : new Item.Properties();
+			
+			if(blk instanceof ICustomBlockItem) item = ((ICustomBlockItem) blk).createBlockItem(props);
+			else item = new BlockItem(blk, props);
+			
+			if(blk instanceof ICreativeTabBlock t)
+				t.getCreativeTab().add(item);
+			
+			var blockId = e.b();
+			var itemId = Resources.location(blockId.getNamespace(), prefix + blockId.getPath());
+			if(blk instanceof IBlockItemRegisterListener l) l.onItemPostRegistered(item, itemId);
+			grabber.accept(blockId, Cast.cast(item));
+			if(blk instanceof IBlockItemRegisterListener l) l.onItemPostRegistered(item, itemId);
 		}
 		
 		int prevSize = registry != null ? registry.size() : 0;

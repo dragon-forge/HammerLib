@@ -24,6 +24,7 @@ public class UnbakedConnectedModel
 	protected final Map<String, CTMTextureLocationProvider> textures;
 	protected final ConnectedModelUvs uv;
 	protected final AABB boundary;
+	protected final boolean ambientOcclusion;
 	
 	public UnbakedConnectedModel(JsonObject obj, JsonDeserializationContext context)
 			throws JsonParseException
@@ -39,6 +40,8 @@ public class UnbakedConnectedModel
 		this.boundary = new AABB(data.min.x, data.min.y, data.min.z, data.max.x, data.max.y, data.max.z);
 		
 		this.textures = parseTextures(obj.getAsJsonObject("textures"));
+		
+		this.ambientOcclusion = GsonHelper.getAsBoolean(obj, "ambient_occlusion", true);
 	}
 	
 	public static Map<String, CTMTextureLocationProvider> parseTextures(JsonObject textures)
@@ -65,6 +68,6 @@ public class UnbakedConnectedModel
 		var renderTypeHint = context.getRenderTypeHint();
 		var renderTypes = renderTypeHint != null ? context.getRenderType(renderTypeHint) : context.getRenderType(Resources.location("cutout"));
 		
-		return new BakedConnectedModel(spriteMap.build(), uv, boundary, renderTypes);
+		return new BakedConnectedModel(spriteMap.build(), uv, boundary, renderTypes, ambientOcclusion);
 	}
 }

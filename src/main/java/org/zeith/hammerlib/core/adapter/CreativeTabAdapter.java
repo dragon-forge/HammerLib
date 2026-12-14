@@ -52,18 +52,28 @@ public class CreativeTabAdapter
 		{
 			Set<ItemStack> items = ItemStackLinkedSet.createTypeAndComponentsSet();
 			
-			CreativeTab tab = REGISTERED.get(e.getTab());
+			CreativeModeTab cmt = e.getTab();
+			CreativeTab tab = REGISTERED.get(cmt);
 			if(tab != null)
 			{
 				for(ItemLike item : tab.contents())
 				{
-					if(item instanceof ITabItem)
+					if(item instanceof ITabItem i)
+					{
+						if(!i.shouldAddLastInCategory(tab))
+							i.fillItemCategory(cmt, items);
 						continue;
+					}
 					items.add(item.asItem().getDefaultInstance());
 				}
 			}
 			
-			for(ITabItem item : CUSTOM_TAB_ITEMS.get()) item.fillItemCategory(e.getTab(), items);
+			CUSTOM_TAB_ITEMS.get()
+					.stream()
+					.sorted(Comparator.comparingDouble(i->i.getItemCategoryWeight(tab)))
+					.filter(item -> item.shouldAddLastInCategory(tab))
+					.forEach(item -> item.fillItemCategory(cmt, items));
+			
 			e.acceptAll(items);
 		} finally
 		{

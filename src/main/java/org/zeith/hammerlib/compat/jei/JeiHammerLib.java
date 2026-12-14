@@ -6,7 +6,7 @@ import mezz.jei.api.*;
 import mezz.jei.api.constants.*;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.neoforge.NeoForgeTypes;
-import mezz.jei.api.recipe.RecipeIngredientRole;
+import mezz.jei.api.recipe.*;
 import mezz.jei.api.registration.*;
 import mezz.jei.api.runtime.*;
 import net.minecraft.client.Minecraft;
@@ -15,6 +15,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.*;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.apache.logging.log4j.*;
 import org.jetbrains.annotations.Nullable;
@@ -247,6 +248,7 @@ public class JeiHammerLib
 		var keys = runtime.getKeyMappings();
 		if(keys.getShowRecipe().isActiveAndMatches(key)) return JeiKeyRole.RECIPES;
 		if(keys.getShowUses().isActiveAndMatches(key)) return JeiKeyRole.USES;
+		if(keys.getBookmark().isActiveAndMatches(key)) return JeiKeyRole.BOOKMARK;
 		return null;
 	}
 	
@@ -266,6 +268,16 @@ public class JeiHammerLib
 		Optional<IIngredientType<Object>> type = runtime.getIngredientManager().getIngredientTypeChecked(o);
 		type.map(t -> ff.createFocus(RecipeIngredientRole.INPUT, t, o))
 		    .ifPresent(runtime.getRecipesGui()::show);
+	}
+	
+	@Override
+	public void bookmark(Object o)
+	{
+		var ff = runtime.getJeiHelpers().getFocusFactory();
+		Optional<IIngredientType<Object>> type = runtime.getIngredientManager().getIngredientTypeChecked(o);
+		type.map(t -> ff.createFocus(RecipeIngredientRole.INPUT, t, o))
+		    .map(IFocus::getTypedValue)
+		    .ifPresent(runtime.getBookmarkManager()::add);
 	}
 	
 	public static <T extends Recipe<C>, C extends RecipeInput> Stream<RecipeHolder<T>> getRecipes(RecipeType<T> type)
