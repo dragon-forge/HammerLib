@@ -11,7 +11,7 @@ public enum JeiKeyRole
 	USES(ing -> IJeiPluginHL.get().showUses(ing)),
 	BOOKMARK(ing -> IJeiPluginHL.get().bookmark(ing));
 	
-	private Consumer<Object> sendToJei;
+	private final Consumer<Object> sendToJei;
 	
 	public void sendToJei(Object ingredient)
 	{

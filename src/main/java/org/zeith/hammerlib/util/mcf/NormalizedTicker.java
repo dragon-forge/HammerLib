@@ -20,9 +20,9 @@ public class NormalizedTicker
 	protected long gameTime;
 	
 	/**
-	 * The number of suppressed ticks.
+	 * The number of ticks to execute.
 	 */
-	protected int suppressed;
+	protected int ticks;
 	
 	/**
 	 * The tick function to be normalized.
@@ -50,14 +50,14 @@ public class NormalizedTicker
 	{
 		if(level == null) return;
 		
-		++suppressed; // Ensure at least one tick is performed
+		++ticks; // Ensure at least one tick is performed
 		
 		var gt = level.getGameTime();
 		if(gt != gameTime)
 		{
 			gameTime = gt;
-			tick.tick(suppressed);
-			suppressed = 0; // reset suppressed tick count
+			tick.tick(ticks);
+			ticks = 0; // reset suppressed tick count
 		}
 	}
 	

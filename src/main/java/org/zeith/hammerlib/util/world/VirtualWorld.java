@@ -1,4 +1,4 @@
-package org.zeith.hammerlib.client.utils;
+package org.zeith.hammerlib.util.world;
 
 import it.unimi.dsi.fastutil.longs.*;
 import net.minecraft.core.*;
@@ -34,9 +34,40 @@ public class VirtualWorld
 	public Long2ObjectMap<BlockEntity> tiles = new Long2ObjectOpenHashMap<>();
 	public Long2ObjectMap<BlockState> states = new Long2ObjectOpenHashMap<>();
 	
+	public Object renderState;
+	
 	protected int minX, minY, minZ, maxX, maxY, maxZ;
 	
 	public int skyLight = 15, blockLight = 15;
+	
+	public boolean isEmpty()
+	{
+		return states.isEmpty();
+	}
+	
+	public void clear()
+	{
+		minX = minY = minZ = maxX = maxY = maxZ = 0;
+		tiles.clear();
+		states.clear();
+		renderState = null;
+	}
+	
+	public void setDefaultSkyLight(@Range(from = 0, to = 15) int value)
+	{
+		this.skyLight = value;
+	}
+	
+	public void setDefaultBlockLight(@Range(from = 0, to = 15) int value)
+	{
+		this.blockLight = value;
+	}
+	
+	public void setDefaultLight(@Range(from = 0, to = 15) int value)
+	{
+		setDefaultSkyLight(value);
+		setDefaultBlockLight(value);
+	}
 	
 	public void setBlock(BlockPos pos, BlockState state)
 	{
@@ -58,6 +89,7 @@ public class VirtualWorld
 		this.states.put(l, state);
 		if(state.getBlock() instanceof EntityBlock eb)
 			tiles.put(l, eb.newBlockEntity(pos, state));
+		renderState = null;
 	}
 	
 	public AABB getWorldBoundary()

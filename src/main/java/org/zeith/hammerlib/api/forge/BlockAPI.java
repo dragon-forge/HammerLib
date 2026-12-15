@@ -10,9 +10,9 @@ import org.zeith.hammerlib.api.tiles.ISidedTickableTile;
 import org.zeith.hammerlib.core.adapter.BlockEntityAdapter;
 import org.zeith.hammerlib.mixins.BlockEntityAccessor;
 import org.zeith.hammerlib.tiles.TileSyncableTickable;
+import org.zeith.hammerlib.util.mcf.NormalizedBlockTicker;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -45,17 +45,32 @@ public class BlockAPI
 	 *
 	 * @return A {@link BlockEntityTicker} that ticks {@link TileSyncableTickable} instances.
 	 */
-	public static <T extends BlockEntity> BlockEntityTicker<T> ticker(Level lvl)
+	public static <T extends BlockEntity> BlockEntityTicker<T> ticker(Level level)
 	{
-		return lvl.isClientSide ? (level, pos, state, entity) ->
+		return level.isClientSide ? (pLevel, pos, state, entity) ->
 		{
 			if(entity instanceof ISidedTickableTile t)
-				t.clientTick(level, pos, state, entity);
-		} : (level, pos, state, entity) ->
+				t.clientTick(pLevel, pos, state, entity);
+		} : (pLevel, pos, state, entity) ->
 			   {
 				   if(entity instanceof ISidedTickableTile t)
-					   t.serverTick(level, pos, state, entity);
+					   t.serverTick(pLevel, pos, state, entity);
 			   };
+	}
+	
+	/**
+	 * Returns a {@link BlockEntityTicker} that ticks all {@link ISidedTickableTile} instances using sided tickers to get rid of an extra side check.
+	 * <p>
+	 * The 'normalized' part means that this ticker will not fire more than once for any given server tick, even if other mods will try to call it several times.
+	 *
+	 * @param <T>
+	 * 		The type of {@link BlockEntity} that the ticker is for.
+	 *
+	 * @return A {@link BlockEntityTicker} that ticks {@link TileSyncableTickable} instances.
+	 */
+	public static <T extends BlockEntity> BlockEntityTicker<T> normalizedTicker(Level level)
+	{
+		return NormalizedBlockTicker.wrap(ticker(level));
 	}
 	
 	/**
@@ -92,8 +107,7 @@ public class BlockAPI
 	public static <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(DynamicBlockEntitySupplier<T> generator, Block... blocks)
 	{
 		AtomicReference<BlockEntityType<T>> typeRef = new AtomicReference<>();
-		typeRef.set(BlockEntityType.Builder.of((pos, state) -> generator.create(typeRef.get(), pos, state), blocks)
-				.build(null));
+		typeRef.set(BlockEntityType.Builder.of((pos, state) -> generator.create(typeRef.get(), pos, state), blocks).build(null));
 		return typeRef.get();
 	}
 	

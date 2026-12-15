@@ -4,28 +4,21 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.*;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.*;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import org.jetbrains.annotations.Nullable;
 import org.joml.*;
 import org.zeith.hammerlib.client.flowgui.*;
 import org.zeith.hammerlib.client.flowgui.util.ScrollData;
+import org.zeith.hammerlib.client.render.VirtualWorldRenderer;
 import org.zeith.hammerlib.client.screen.IAdvancedComponent;
-import org.zeith.hammerlib.client.utils.VirtualWorld;
 import org.zeith.hammerlib.util.math.*;
-
-import java.util.*;
-
-import static net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
+import org.zeith.hammerlib.util.world.VirtualWorld;
 
 public class GuiVirtualWorldObject
 		extends GuiObject
@@ -34,6 +27,14 @@ public class GuiVirtualWorldObject
 	public static final float PIXELS_PER_BLOCK = 16.0F;
 	
 	public final VirtualWorld world;
+	protected final VirtualWorldRenderer renderer = new VirtualWorldRenderer()
+	{
+		@Override
+		public VirtualWorld getWorld()
+		{
+			return world;
+		}
+	};
 	
 	public float minZoom = 0.25F;
 	public float maxZoom = 4.0F;
@@ -186,41 +187,13 @@ public class GuiVirtualWorldObject
 		{
 			applyWorldTransform(ps);
 			
-			var mc = Minecraft.getInstance();
-			var renderer = mc.getBlockRenderer();
 			var buffers = gfx.gfx().bufferSource();
 			
-			collectRenderBuckets();
+			this.renderer.collectRenderBuckets();
 			
 			RenderSystem.enableDepthTest();
 			
-			// Pass 1: Solid, cutout, and other opaque layers.
-			for(var entry : renderBuckets.entrySet())
-			{
-				RenderType type = entry.getKey();
-				if(isTranslucent(type)) continue;
-				renderBucket(renderer, buffers, ps, type, entry.getValue());
-			}
-			for(var entry : fluidRenderBuckets.entrySet())
-			{
-				RenderType type = entry.getKey();
-				if(isTranslucent(type)) continue;
-				renderFluidBucket(renderer, buffers, ps, type, entry.getValue());
-			}
-			
-			// Pass 2: Translucent layers.
-			for(var entry : renderBuckets.entrySet())
-			{
-				RenderType type = entry.getKey();
-				if(!isTranslucent(type)) continue;
-				renderBucket(renderer, buffers, ps, type, entry.getValue());
-			}
-			for(var entry : fluidRenderBuckets.entrySet())
-			{
-				RenderType type = entry.getKey();
-				if(!isTranslucent(type)) continue;
-				renderFluidBucket(renderer, buffers, ps, type, entry.getValue());
-			}
+			this.renderer.render(buffers, ps);
 			
 			RenderSystem.disableDepthTest();
 		} finally
@@ -256,108 +229,6 @@ public class GuiVirtualWorldObject
 		ps.translate(-pivot.x, -pivot.y, -pivot.z);
 	}
 	
-	private final Map<RenderType, List<Map.Entry<BlockPos, ModelData>>> renderBuckets = new LinkedHashMap<>();
-	private final Map<RenderType, List<BlockPos>> fluidRenderBuckets = new LinkedHashMap<>();
-	
-	private void collectRenderBuckets()
-	{
-		renderBuckets.clear();
-		fluidRenderBuckets.clear();
-		
-		var blockRenderer = Minecraft.getInstance().getBlockRenderer();
-		var shaper = blockRenderer.getBlockModelShaper();
-		
-		for(BlockPos pos : world)
-		{
-			BlockState state = world.getBlockState(pos);
-			if(state.is(Blocks.AIR)) continue;
-			
-			var model = shaper.getBlockModel(state);
-			var rd = model.getModelData(world, pos, state, EMPTY);
-			var tup = Map.entry(pos, rd);
-			for(RenderType type : model.getRenderTypes(state, random, rd))
-				renderBuckets.computeIfAbsent(type, t -> new ArrayList<>()).add(tup);
-			
-			FluidState fluid = state.getFluidState();
-			if(!fluid.isEmpty())
-			{
-				RenderType type = ItemBlockRenderTypes.getRenderLayer(fluid);
-				fluidRenderBuckets.computeIfAbsent(type, t -> new ArrayList<>()).add(pos);
-			}
-		}
-	}
-	
-	private boolean isTranslucent(RenderType type)
-	{
-		return type == RenderType.translucent()
-				|| type == RenderType.tripwire();
-	}
-	
-	private void renderBucket(
-			BlockRenderDispatcher renderer,
-			MultiBufferSource.BufferSource buffers,
-			PoseStack ps,
-			RenderType type,
-			List<Map.Entry<BlockPos, ModelData>> positions
-	)
-	{
-		var consumer = buffers.getBuffer(type);
-		
-		for(var entry : positions)
-		{
-			var pos = entry.getKey();
-			BlockState state = world.getBlockState(pos);
-			
-			ps.pushPose();
-			ps.translate(pos.getX(), pos.getY(), pos.getZ());
-			renderer.renderBatched(
-					state,
-					pos,
-					world,
-					ps,
-					consumer,
-					false,
-					random,
-					entry.getValue(),
-					type
-			);
-			ps.popPose();
-		}
-		
-		buffers.endBatch(type);
-	}
-	
-	private void renderFluidBucket(
-			BlockRenderDispatcher renderer,
-			MultiBufferSource.BufferSource buffers,
-			PoseStack ps,
-			RenderType type,
-			List<BlockPos> positions
-	)
-	{
-		var consumer = buffers.getBuffer(type);
-		
-		for(BlockPos pos : positions)
-		{
-			BlockState state = world.getBlockState(pos);
-			var fs = state.getFluidState();
-			if(fs.isEmpty()) continue;
-			
-			ps.pushPose();
-			int xoff = pos.getX() & 15, yoff = pos.getY() & 15, zoff = pos.getZ() & 15;
-			ps.translate(pos.getX() - xoff, pos.getY() - yoff, pos.getZ() - zoff);
-			renderer.renderLiquid(
-					pos,
-					world,
-					consumer,
-					state,
-					fs
-			);
-			ps.popPose();
-		}
-		
-		buffers.endBatch(type);
-	}
 	
 	private float pixelsPerBlock()
 	{
