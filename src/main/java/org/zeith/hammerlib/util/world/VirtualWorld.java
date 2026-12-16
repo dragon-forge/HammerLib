@@ -34,7 +34,7 @@ public class VirtualWorld
 	public Long2ObjectMap<BlockEntity> tiles = new Long2ObjectOpenHashMap<>();
 	public Long2ObjectMap<BlockState> states = new Long2ObjectOpenHashMap<>();
 	
-	public Object renderState;
+	public IVirtualWorldState renderState;
 	
 	protected int minX, minY, minZ, maxX, maxY, maxZ;
 	
@@ -45,12 +45,19 @@ public class VirtualWorld
 		return states.isEmpty();
 	}
 	
+	public void resetRenderState()
+	{
+		if(renderState != null)
+			renderState.dispose();
+		renderState = null;
+	}
+	
 	public void clear()
 	{
 		minX = minY = minZ = maxX = maxY = maxZ = 0;
 		tiles.clear();
 		states.clear();
-		renderState = null;
+		resetRenderState();
 	}
 	
 	public void setDefaultSkyLight(@Range(from = 0, to = 15) int value)
@@ -89,7 +96,7 @@ public class VirtualWorld
 		this.states.put(l, state);
 		if(state.getBlock() instanceof EntityBlock eb)
 			tiles.put(l, eb.newBlockEntity(pos, state));
-		renderState = null;
+		resetRenderState();
 	}
 	
 	public AABB getWorldBoundary()
@@ -213,7 +220,8 @@ public class VirtualWorld
 	@Override
 	public int getBlockTint(BlockPos pBlockPos, ColorResolver pColorResolver)
 	{
-		return 0xFFFFFF;
+		var biome = registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(Biomes.PLAINS);
+		return biome != null ? pColorResolver.getColor(biome, pBlockPos.getX(), pBlockPos.getZ()) : 0xFFFFFF;
 	}
 	
 	@Override

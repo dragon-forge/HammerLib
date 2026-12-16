@@ -1,9 +1,9 @@
-package org.zeith.hammerlib.client.render;
+package org.zeith.hammerlib.client.render.world;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.renderer.block.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -16,14 +16,56 @@ import java.util.*;
 
 import static net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
 
-public abstract class VirtualWorldRenderer
+public class VirtualWorldRenderer
 {
+	public static final int COMPILED_RENDER_MIN_BLOCKS = 256;
+	
 	private final Map<RenderType, List<Map.Entry<BlockPos, ModelData>>> renderBuckets = new LinkedHashMap<>();
 	private final Map<RenderType, List<BlockPos>> fluidRenderBuckets = new LinkedHashMap<>();
 	
-	public abstract VirtualWorld getWorld();
+	public static VirtualWorldGeometry compile(VirtualWorld world, VertexSorting vertexSorting)
+	{
+		// Hasn't changed, reuse from cache
+		if(world.renderState instanceof VirtualWorldGeometry state && !state.disposed) return state;
+		
+		Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
+		PoseStack pose = new PoseStack();
+		
+		MultiBufferSource buffers = type -> builders.computeIfAbsent(type, t -> new BufferBuilder(new ByteBufferBuilder(t.bufferSize()), VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK));
+		
+		ModelBlockRenderer.enableCaching();
+		try
+		{
+			VirtualWorldRenderer renderer = new VirtualWorldRenderer();
+			renderer.collectRenderBuckets(world);
+			renderer.render(world, buffers, pose);
+			
+			var geometry = new VirtualWorldGeometry();
+			for(var entry : builders.entrySet())
+			{
+				MeshData mesh = entry.getValue().build();
+				if(mesh == null) continue;
+				
+				if(entry.getKey() == RenderType.translucent())
+					mesh.sortQuads(new ByteBufferBuilder(1024), vertexSorting);
+				
+				var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+				buffer.bind();
+				buffer.upload(mesh);
+				VertexBuffer.unbind();
+				
+				geometry.buffers.put(entry.getKey(), buffer);
+			}
+			
+			world.renderState = geometry;
+			return geometry;
+		} finally
+		{
+			ModelBlockRenderer.clearCache();
+		}
+	}
 	
-	public void collectRenderBuckets()
+	public void collectRenderBuckets(VirtualWorld world)
 	{
 		renderBuckets.clear();
 		fluidRenderBuckets.clear();
@@ -31,7 +73,8 @@ public abstract class VirtualWorldRenderer
 		var blockRenderer = Minecraft.getInstance().getBlockRenderer();
 		var shaper = blockRenderer.getBlockModelShaper();
 		
-		var world = getWorld();
+		RandomSource random = RandomSource.create();
+		
 		for(BlockPos pos : world)
 		{
 			BlockState state = world.getBlockState(pos);
@@ -40,7 +83,8 @@ public abstract class VirtualWorldRenderer
 			var model = shaper.getBlockModel(state);
 			var rd = model.getModelData(world, pos, state, EMPTY);
 			var tup = Map.entry(pos, rd);
-			for(RenderType type : model.getRenderTypes(state, RandomSource.create(state.getSeed(pos)), rd))
+			random.setSeed(state.getSeed(pos));
+			for(RenderType type : model.getRenderTypes(state, random, rd))
 				renderBuckets.computeIfAbsent(type, t -> new ArrayList<>()).add(tup);
 			
 			FluidState fluid = state.getFluidState();
@@ -52,19 +96,25 @@ public abstract class VirtualWorldRenderer
 		}
 	}
 	
-	public void render(MultiBufferSource.BufferSource buffers, PoseStack pose)
+	public void renderInBatches(VirtualWorld world, MultiBufferSource.BufferSource buffers, PoseStack pose)
+	{
+		render(world, buffers, pose);
+		buffers.endLastBatch();
+	}
+	
+	public void render(VirtualWorld world, MultiBufferSource buffers, PoseStack pose)
 	{
 		var mc = Minecraft.getInstance();
 		var renderer = mc.getBlockRenderer();
 		
-		var world = getWorld();
+		var rng = RandomSource.create(0L);
 		
 		// Pass 1: Solid, cutout, and other opaque layers.
 		for(var entry : renderBuckets.entrySet())
 		{
 			RenderType type = entry.getKey();
 			if(isTranslucent(type)) continue;
-			renderBucket(world, renderer, buffers, pose, type, entry.getValue());
+			renderBucket(world, renderer, buffers, pose, type, rng, entry.getValue());
 		}
 		for(var entry : fluidRenderBuckets.entrySet())
 		{
@@ -78,7 +128,7 @@ public abstract class VirtualWorldRenderer
 		{
 			RenderType type = entry.getKey();
 			if(!isTranslucent(type)) continue;
-			renderBucket(world, renderer, buffers, pose, type, entry.getValue());
+			renderBucket(world, renderer, buffers, pose, type, rng, entry.getValue());
 		}
 		for(var entry : fluidRenderBuckets.entrySet())
 		{
@@ -97,9 +147,10 @@ public abstract class VirtualWorldRenderer
 	public static void renderBucket(
 			VirtualWorld world,
 			BlockRenderDispatcher renderer,
-			MultiBufferSource.BufferSource buffers,
+			MultiBufferSource buffers,
 			PoseStack ps,
 			RenderType type,
+			RandomSource rng,
 			List<Map.Entry<BlockPos, ModelData>> positions
 	)
 	{
@@ -110,6 +161,8 @@ public abstract class VirtualWorldRenderer
 			var pos = entry.getKey();
 			BlockState state = world.getBlockState(pos);
 			
+			rng.setSeed(state.getSeed(pos));
+			
 			ps.pushPose();
 			ps.translate(pos.getX(), pos.getY(), pos.getZ());
 			renderer.renderBatched(
@@ -118,21 +171,19 @@ public abstract class VirtualWorldRenderer
 					world,
 					ps,
 					consumer,
-					false,
-					RandomSource.create(state.getSeed(pos)),
+					true,
+					rng,
 					entry.getValue(),
 					type
 			);
 			ps.popPose();
 		}
-		
-		buffers.endBatch(type);
 	}
 	
 	public static void renderFluidBucket(
 			VirtualWorld world,
 			BlockRenderDispatcher renderer,
-			MultiBufferSource.BufferSource buffers,
+			MultiBufferSource buffers,
 			PoseStack ps,
 			RenderType type,
 			List<BlockPos> positions
@@ -158,7 +209,5 @@ public abstract class VirtualWorldRenderer
 			);
 			ps.popPose();
 		}
-		
-		buffers.endBatch(type);
 	}
 }

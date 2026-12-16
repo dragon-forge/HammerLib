@@ -1,7 +1,7 @@
 package org.zeith.hammerlib.client.flowgui.objects;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -15,7 +15,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.*;
 import org.zeith.hammerlib.client.flowgui.*;
 import org.zeith.hammerlib.client.flowgui.util.ScrollData;
-import org.zeith.hammerlib.client.render.VirtualWorldRenderer;
+import org.zeith.hammerlib.client.render.world.VirtualWorldRenderer;
 import org.zeith.hammerlib.client.screen.IAdvancedComponent;
 import org.zeith.hammerlib.util.math.*;
 import org.zeith.hammerlib.util.world.VirtualWorld;
@@ -27,14 +27,7 @@ public class GuiVirtualWorldObject
 	public static final float PIXELS_PER_BLOCK = 16.0F;
 	
 	public final VirtualWorld world;
-	protected final VirtualWorldRenderer renderer = new VirtualWorldRenderer()
-	{
-		@Override
-		public VirtualWorld getWorld()
-		{
-			return world;
-		}
-	};
+	protected final VirtualWorldRenderer renderer = new VirtualWorldRenderer();
 	
 	public float minZoom = 0.25F;
 	public float maxZoom = 4.0F;
@@ -187,13 +180,17 @@ public class GuiVirtualWorldObject
 		{
 			applyWorldTransform(ps);
 			
-			var buffers = gfx.gfx().bufferSource();
-			
-			this.renderer.collectRenderBuckets();
-			
 			RenderSystem.enableDepthTest();
 			
-			this.renderer.render(buffers, ps);
+			if(world.states.size() >= VirtualWorldRenderer.COMPILED_RENDER_MIN_BLOCKS)
+			{
+				VirtualWorldRenderer.compile(world, VertexSorting.DISTANCE_TO_ORIGIN).render(ps.last().pose(), RenderSystem.getProjectionMatrix());
+			} else
+			{
+				var buffers = gfx.gfx().bufferSource();
+				this.renderer.collectRenderBuckets(world);
+				this.renderer.renderInBatches(world, buffers, ps);
+			}
 			
 			RenderSystem.disableDepthTest();
 		} finally
