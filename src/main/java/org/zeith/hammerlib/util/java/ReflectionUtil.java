@@ -207,6 +207,18 @@ public class ReflectionUtil
 		return ret;
 	}
 	
+	public static Object fetchValue(Field field, Object instance)
+	{
+		try
+		{
+			field.setAccessible(true);
+			return field.get(instance);
+		} catch(Throwable err)
+		{
+		}
+		return null;
+	}
+	
 	public static <T> Optional<T> fetchValue(Field field, Object instance, Class<T> targetType)
 	{
 		try

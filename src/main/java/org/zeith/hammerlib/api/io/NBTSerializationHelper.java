@@ -1,12 +1,14 @@
 package org.zeith.hammerlib.api.io;
 
 import com.google.common.collect.*;
+import com.mojang.serialization.Codec;
 import lombok.extern.slf4j.Slf4j;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.*;
 import net.minecraft.nbt.*;
 import net.neoforged.neoforge.common.MutableDataComponentHolder;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import org.jetbrains.annotations.*;
 import org.objectweb.asm.Type;
 import org.zeith.hammerlib.api.io.serializers.*;
 import org.zeith.hammerlib.api.io.serializers.codec.*;
@@ -55,7 +57,10 @@ public class NBTSerializationHelper
 		registerSerializer(long.class, new NumberSerializer<>(Tag.TAG_LONG, LongTag::valueOf, LongTag::getAsLong));
 		
 		registerSerializer(BigInteger.class, new NumberSerializer<>(Tag.TAG_BYTE_ARRAY, b -> new ByteArrayTag(b.toByteArray()), (ByteArrayTag nbt) -> new BigInteger(nbt.getAsByteArray())));
-		registerSerializer(BigDecimal.class, new NumberSerializer<>(Tag.TAG_BYTE_ARRAY, b -> new ByteArrayTag(b.toString().getBytes(StandardCharsets.UTF_8)), (ByteArrayTag nbt) -> new BigDecimal(new String(nbt.getAsByteArray(), StandardCharsets.UTF_8))));
+		registerSerializer(BigDecimal.class, new NumberSerializer<>(Tag.TAG_BYTE_ARRAY, b -> new ByteArrayTag(b.toString()
+		                                                                                                       .getBytes(StandardCharsets.UTF_8)), (ByteArrayTag nbt) -> new BigDecimal(new String(nbt.getAsByteArray(), StandardCharsets.UTF_8))
+				)
+		);
 	}
 	
 	public static IScanListener create()
@@ -100,17 +105,31 @@ public class NBTSerializationHelper
 						return;
 					}
 					
-					ICodecSerializer<?> codecSer = ReflectionUtil.fetchValue(field, null, ICodecSerializer.class).orElse(null);
+					Object fieldValue = ReflectionUtil.fetchValue(field, null);
+					
+					Type t = Cast.cast(data.getProperty("value").orElse(null), Type.class);
+					if(t != null && fieldValue instanceof Codec codec)
+					{
+						Class<?> c = ReflectionUtil.fetchClassAny(t);
+						if(c != null && c != void.class)
+						{
+							var ser = ICodecSerializer.of(c, codec);
+							registerCodecSerializer(ser);
+							log.info("Registered vanilla codec NBT serializer wrapper for type {} from {}.{}", c.getCanonicalName(), field.getDeclaringClass().getName(), field.getName());
+						}
+					}
+					
+					ICodecSerializer<?> codecSer = Cast.cast(fieldValue, ICodecSerializer.class);
 					if(codecSer == null)
 					{
-						log.error("@CodecSerializer field at {} {} is not ICodecSerializer. (unable to obtain value that implements ICodecSerializer)", data.clazz(), data.getMemberName());
+						log.error("@CodecSerializer field {}.{} is not ICodecSerializer. (unable to obtain value that implements ICodecSerializer)", field.getDeclaringClass().getName(), field.getName());
 						return;
 					}
 					
 					var c = codecSer.type();
 					var ser = codecSer.asSerializer();
 					registerCodecSerializer(codecSer);
-					log.debug("Registered codec NBT serializer for type {}: {}", c, ser);
+					log.info("Registered codec NBT serializer for type {} from {}.{}", c.getCanonicalName(), field.getDeclaringClass().getName(), field.getName());
 				}
 		));
 	}
@@ -131,13 +150,17 @@ public class NBTSerializationHelper
 		}
 	}
 	
-	public static <T> INBTSerializer<T> getSerializer(Class<T> type)
+	@Nullable
+	public static <T> INBTSerializer<T> getSerializer(@NotNull Class<T> type)
 	{
+		var serial = SERIALIZER_MAP.get(type);
+		if(serial != null)
+			return Cast.cast(serial);
 		if(type.isRecord())
 			return Cast.cast(RECORD_SERIALIZER_MAP.computeIfAbsent(Cast.cast(type), RecordNBTSerializer::new));
 		if(type.isEnum())
 			return Cast.cast(ENUM_SERIALIZER_MAP.computeIfAbsent(Cast.cast(type), EnumNBTSerializer::create));
-		return Cast.cast(SERIALIZER_MAP.get(type));
+		return null;
 	}
 	
 	public static void serializeField(HolderLookup.Provider provider, Class<?> type, Object instance, CompoundTag nbt, String key)

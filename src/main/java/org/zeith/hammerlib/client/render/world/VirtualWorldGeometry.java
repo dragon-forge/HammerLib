@@ -2,6 +2,7 @@ package org.zeith.hammerlib.client.render.world;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
 import org.zeith.hammerlib.util.world.IVirtualWorldState;
@@ -22,9 +23,14 @@ public class VirtualWorldGeometry
 		return Duration.ofNanos(System.nanoTime() - lastUsed);
 	}
 	
-	public void render(Matrix4f modelView, Matrix4f projection)
+	public void markUsed()
 	{
 		lastUsed = System.nanoTime();
+	}
+	
+	public void render(Matrix4f modelView, Matrix4f projection)
+	{
+		markUsed();
 		
 		for(int pass = 0; pass < 2; ++pass)
 		{
@@ -44,6 +50,43 @@ public class VirtualWorldGeometry
 					buffer.drawWithShader(modelView, projection, RenderSystem.getShader());
 				} finally
 				{
+					type.clearRenderState();
+				}
+			}
+		}
+		
+		VertexBuffer.unbind();
+	}
+	
+	public void render(Matrix4f modelView, Matrix4f projection, IVirtualStateHandler handler)
+	{
+		markUsed();
+		
+		for(int pass = 0; pass < 2; ++pass)
+		{
+			boolean translucentPass = pass == 1;
+			
+			for(var entry : buffers.entrySet())
+			{
+				var type = entry.getKey();
+				if(VirtualWorldRenderer.isTranslucent(type) != translucentPass) continue;
+				
+				type.setupRenderState();
+				var sdr = RenderSystem.getShader();
+				try
+				{
+					var buffer = entry.getValue();
+					buffer.bind();
+					
+					sdr.setDefaultUniforms(VertexFormat.Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
+					handler.setup(type, sdr);
+					sdr.apply();
+					
+					buffer.draw();
+				} finally
+				{
+					handler.teardown(type, sdr);
+					sdr.clear();
 					type.clearRenderState();
 				}
 			}

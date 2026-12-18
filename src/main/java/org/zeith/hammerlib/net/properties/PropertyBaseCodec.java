@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.RegistryOps;
 import org.zeith.hammerlib.api.io.serializers.codec.ICodecSerializer;
 import org.zeith.hammerlib.util.java.Cast;
 import org.zeith.hammerlib.util.java.DirectStorage;
@@ -53,7 +54,7 @@ public class PropertyBaseCodec<T>
 		Optional<CompoundTag> res =
 				value == null
 				? Optional.empty()
-				: codec.encodeStart(NbtOps.INSTANCE, value)
+				: codec.encodeStart(RegistryOps.create(NbtOps.INSTANCE, buf.registryAccess()), value)
 						.result()
 						.flatMap(tag -> Cast.optionally(tag, CompoundTag.class));
 		
@@ -66,7 +67,7 @@ public class PropertyBaseCodec<T>
 	{
 		if(buf.readBoolean())
 		{
-			this.value.set(codec.decode(NbtOps.INSTANCE, buf.readNbt())
+			this.value.set(codec.decode(RegistryOps.create(NbtOps.INSTANCE, buf.registryAccess()), buf.readNbt())
 					.result()
 					.map(Pair::getFirst)
 					.orElseGet(defaultValue));

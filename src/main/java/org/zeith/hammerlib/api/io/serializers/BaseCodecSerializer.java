@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.*;
+import net.minecraft.resources.RegistryOps;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Supplier;
@@ -23,7 +24,7 @@ public class BaseCodecSerializer<T>
 	@Override
 	public void serialize(HolderLookup.Provider provider, String key, @NotNull T value, CompoundTag nbt)
 	{
-		codec.encodeStart(NbtOps.INSTANCE, value)
+		codec.encodeStart(RegistryOps.create(NbtOps.INSTANCE, provider), value)
 				.result()
 				.ifPresent(tag -> nbt.put(key, tag));
 	}
@@ -33,7 +34,7 @@ public class BaseCodecSerializer<T>
 	{
 		var tag = nbt.get(key);
 		if(tag != null)
-			return codec.decode(NbtOps.INSTANCE, tag)
+			return codec.decode(RegistryOps.create(NbtOps.INSTANCE, provider), tag)
 					.result()
 					.map(Pair::getFirst)
 					.orElseGet(defaultValue);
