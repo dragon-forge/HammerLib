@@ -78,7 +78,7 @@ public class GuiFluidObject
 			var g = gfx.gfx();
 			pose.pushPose();
 			pose.scale(width, height, width);
-			g.fillGradient(RenderType.guiOverlay(), 0, 0, 1, 1, -2130706433, -2130706433, 0);
+			g.fillGradient(RenderType.guiOverlay(), 0, 0, 1, 1, 0x80ffffff, 0x80ffffff, 0);
 			pose.popPose();
 			
 			var mc = Minecraft.getInstance();

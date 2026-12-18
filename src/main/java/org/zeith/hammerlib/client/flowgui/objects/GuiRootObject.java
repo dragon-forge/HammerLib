@@ -159,6 +159,7 @@ public class GuiRootObject
 		                .debugBounds(debugBoundaries)
 		                .build();
 		
+		computeAlpha(1.0F);
 		renderObject(g, new Point(x, y));
 		drawDebugOverlay(g);
 	}

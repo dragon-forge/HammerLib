@@ -5,8 +5,7 @@ import org.zeith.hammerlib.annotations.ide.*;
 import org.zeith.hammerlib.api.data.IDataNode;
 import org.zeith.hammerlib.client.flowgui.FlowguiShaderRegistry;
 import org.zeith.hammerlib.client.flowgui.objects.GuiImageObject;
-import org.zeith.hammerlib.client.flowgui.reader.FlowguiReader;
-import org.zeith.hammerlib.client.flowgui.reader.GuiReader;
+import org.zeith.hammerlib.client.flowgui.reader.*;
 import org.zeith.hammerlib.proxy.HLConstants;
 import org.zeith.hammerlib.util.java.Suppliers2;
 import org.zeith.hammerlib.util.mcf.Resources;
@@ -103,7 +102,7 @@ public class FlowguiImageReader
 				}
 		);
 		
-		driveColor(ctx, KEY_TINT, 0xFFFFFFFF, false, image::setTintColor);
+		driveColor(ctx, KEY_TINT, 0xFFFFFF, false, image::setTintColor);
 		
 		driveFloat(ctx, KEY_FILE_WIDTH, 256F, false, image.fileWidth::set);
 		driveFloat(ctx, KEY_FILE_HEIGHT, 256F, false, image.fileHeight::set);

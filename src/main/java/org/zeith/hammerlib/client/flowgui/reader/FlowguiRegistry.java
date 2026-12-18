@@ -59,7 +59,6 @@ public class FlowguiRegistry
 	public static final Key<RandomSource> NAMEGEN_RANDOM = Key.of(HLConstants.id("namegen_random"), RandomSource.class);
 	//</editor-fold>
 	
-	public static boolean DISABLE_CACHE = Boolean.parseBoolean(Objects.toString(System.getProperty("hammerlib.flowgui.nocache")));
 	private static final JsContext GLOBAL = new JsContext();
 	
 	@NotNull
@@ -159,7 +158,7 @@ public class FlowguiRegistry
 			getFlowguiFile(id);
 			
 			// If cache is not disabled, memoize the result from the resource!
-			if(!DISABLE_CACHE)
+			if(!HLConstants.DISABLE_FLOWGUI_CACHE)
 			{
 				// Instantly query the value to perform immediate preload.
 				FlowguiRegistry.readRoot(
@@ -211,7 +210,7 @@ public class FlowguiRegistry
 		};
 		
 		// If cache is not disabled, memoize the result from the resource!
-		if(!DISABLE_CACHE)
+		if(!HLConstants.DISABLE_FLOWGUI_CACHE)
 			provider = Suppliers.memoize(provider::get);
 		
 		GUI_DATA.put(id, provider);

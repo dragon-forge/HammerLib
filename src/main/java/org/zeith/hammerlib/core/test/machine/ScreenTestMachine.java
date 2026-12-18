@@ -1,18 +1,18 @@
 package org.zeith.hammerlib.core.test.machine;
 
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import org.zeith.hammerlib.client.flowgui.reader.XmlFlowgui;
 import org.zeith.hammerlib.client.screen.*;
-import org.zeith.hammerlib.client.utils.*;
-import org.zeith.hammerlib.proxy.HLConstants;
 
+@XmlFlowgui("test_machine")
 @IAdvancedGui.ApplyToJEI
 public class ScreenTestMachine
-		extends ScreenWTFMojang<ContainerTestMachine>
+		extends FlowguiScreen<ContainerTestMachine>
 		implements IAdvancedGui
 {
 	public TileTestMachine tile;
+	public float progress;
 	
 	public ScreenTestMachine(ContainerTestMachine container, Inventory inv, Component label)
 	{
@@ -29,15 +29,11 @@ public class ScreenTestMachine
 	}
 	
 	@Override
-	protected void renderBackground(GuiGraphics pose, float partialTime, int mouseX, int mouseY)
+	protected void updateFields(float partialTime, float smoothPartialTime)
 	{
-		FXUtils.bindTexture(HLConstants.MOD_ID, "textures/gui/test_machine.png");
-		RenderUtils.drawTexturedModalRect(pose, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-		
 		float maxProgress = 200F;
 		int mp = tile.maxProgress.getInt();
 		if(mp > 0) maxProgress = mp;
-		
-		RenderUtils.drawTexturedModalRect(pose, leftPos + 80, topPos + 35, imageWidth, 14, 22 * tile.progress.getInt() / maxProgress, 16);
+		progress = tile.progress.getInt() / maxProgress;
 	}
 }

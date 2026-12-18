@@ -2,8 +2,9 @@ package org.zeith.hammerlib;
 
 import net.neoforged.api.distmarker.*;
 import net.neoforged.bus.api.*;
-import net.neoforged.fml.ModList;
+import net.neoforged.fml.*;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.IModBusEvent;
 import net.neoforged.fml.event.lifecycle.*;
 import net.neoforged.fml.javafmlmod.FMLModContainer;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -25,8 +26,7 @@ import org.zeith.hammerlib.proxy.*;
 import org.zeith.hammerlib.tiles.tooltip.own.impl.TooltipRenderEngine;
 import org.zeith.hammerlib.util.ZeithLinkRepository;
 import org.zeith.hammerlib.util.charging.ItemChargeHelper;
-
-import java.util.Locale;
+import org.zeith.hammerlib.util.java.Cast;
 
 @Mod(HLConstants.MOD_ID)
 public class HammerLib
@@ -99,12 +99,10 @@ public class HammerLib
 		CommandHammerLib.register(e.getDispatcher());
 	}
 	
-	public static boolean logHLEvents = String.valueOf(System.getProperty("hammerlib.logevents")).toLowerCase(Locale.ROOT).contains("true");
-	
 	public static <T extends Event> T postEvent(T evt)
 	{
 		ConfigHL cfgs = ConfigHL.INSTANCE.getCurrent();
-		if(logHLEvents || (cfgs != null && cfgs.internal.logHLBusEvents))
+		if(HLConstants.LOG_EVENTS || (cfgs != null && cfgs.internal.logHLBusEvents))
 			HammerLib.LOG.info("[HammerLib.postEvent] {}", evt);
 		return HammerLib.EVENT_BUS.post(evt);
 	}
@@ -112,9 +110,9 @@ public class HammerLib
 	public static <T extends Event> T postNeoEvent(T evt)
 	{
 		ConfigHL cfgs = ConfigHL.INSTANCE.getCurrent();
-		if(logHLEvents || (cfgs != null && cfgs.internal.logNFBusEvents))
+		if(HLConstants.LOG_EVENTS || (cfgs != null && cfgs.internal.logNFBusEvents))
 			HammerLib.LOG.info("[HammerLib.postNeoEvent] {}", evt);
-		return NeoForge.EVENT_BUS.post(evt);
+		return evt instanceof IModBusEvent ? Cast.cast(ModLoader.postEventWithReturn(Cast.cast(evt))) : NeoForge.EVENT_BUS.post(evt);
 	}
 	
 	public static CompatList<BaseHLCompat> getHLCompats()

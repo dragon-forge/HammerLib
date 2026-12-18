@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root width="176" height="166" centered="int">
+    <img id="background" src="hammerlib:textures/gui/test_machine.png"
+         u-coord="0" v-coord="0"
+         image-width="176" image-height="166"
+         file-width="256" file-height="256"
+    >
+        <import from="c:player_hotbar" x="7" y="25" align-y="bottom"/>
+        <import from="c:player_inventory" x="7" y="83" align-y="bottom"/>
+
+        <slot index="(q) => q.slots.guiSlots[0]" x="56" y="17" width="16" height="16"/>
+        <slot index="(q) => q.slots.guiSlots[1]" x="56" y="53" width="16" height="16"/>
+        <slot index="(q) => q.slots.guiSlots[2]" x="112" y="31" width="24" height="24"/>
+
+        <img id="progress_bar" src="hammerlib:textures/gui/test_machine.png"
+             x="80" y="35"
+             u-coord="176" v-coord="14"
+             image-width="(q) => q.gui.progress * 22" image-height="14"
+             file-width="256" file-height="256"
+        />
+    </img>
+</root>

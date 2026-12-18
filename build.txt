@@ -1,5 +1,5 @@
 # Mod Info
-mod_version=21.1.42
+mod_version=21.1.43
 build_candidate=true
 
 # Mod dependencies

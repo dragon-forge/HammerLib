@@ -38,10 +38,6 @@ public class FlowguiSpriteButtonReader
 	public static final @Default("minecraft:gui") String KEY_SHADER = "shader";
 	
 	@AllowJS
-	@AllowedValues(AllowedValues.NON_NEGATIVE_FLOAT)
-	public static final @Default("1") String KEY_ALPHA = "alpha";
-	
-	@AllowJS
 	@AllowedValues(AllowedValues.HEX_COLOR)
 	public static final @Default("#FFFFFF") String KEY_BUTTON_COLOR = "button-color";
 	
@@ -97,7 +93,6 @@ public class FlowguiSpriteButtonReader
 		driveColor(ctx, KEY_TEXT_COLOR, 0xFFFFFF, false, button::setPackedFGColor);
 		driveColor(ctx, KEY_BUTTON_COLOR, 0xFFFFFF, false, rgb -> button.color = Vec3.fromRGB24(rgb));
 		driveBool(ctx, KEY_ENABLED, true, false, button::setEnabled);
-		driveFloat(ctx, KEY_ALPHA, 1F, false, alpha -> button.setAlpha(Mth.clamp(alpha, 0F, 1F)));
 		driveFloat(ctx, KEY_PRESS_SOUND_PITCH, 1F, false, alpha -> button.setPressSoundPitch(Mth.clamp(alpha, 0F, 2F)));
 		driveString(ctx, KEY_SHADER, "minecraft:gui", false, shader -> button.shader = FlowguiShaderRegistry.get(Resources.locationOrNull(shader)));
 		

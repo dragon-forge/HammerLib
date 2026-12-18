@@ -7,3 +7,7 @@
 # Adding this property could be useful in DEV env when working on Flowgui XML.
 # Disabling cache forces Flowgui to read file on every GUI construction at cost of a slight hiccup.
 -Dhammerlib.flowgui.nocache=true
+
+# Adding this property will disable the dev env resource pack that exposes the src/<sourceSet>/resources/ to the game as a resource pack.
+# Very useful to quickly iterate over models/textures/shaders/langs/other resources without having to restart the game, or build anything whatsoever.
+-Dhammerlib.dev_resources=false

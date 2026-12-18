@@ -1,13 +1,10 @@
 package org.zeith.hammerlib.core.test.machine;
 
 import com.mojang.serialization.MapCodec;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionResult;
+import net.minecraft.core.*;
+import net.minecraft.world.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tiers;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
@@ -16,15 +13,14 @@ import net.minecraft.world.level.block.state.*;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 import org.zeith.hammerlib.annotations.*;
-import org.zeith.hammerlib.api.forge.BlockAPI;
-import org.zeith.hammerlib.api.forge.ContainerAPI;
+import org.zeith.hammerlib.api.forge.*;
 import org.zeith.hammerlib.api.registrars.Registrar;
 import org.zeith.hammerlib.core.adapter.BlockHarvestAdapter;
 import org.zeith.hammerlib.proxy.HLConstants;
 import org.zeith.hammerlib.util.java.Cast;
 
-import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 @SimplyRegister(
@@ -118,8 +114,10 @@ public class BlockTestMachine
 	{
 		return defaultBlockState()
 				.setValue(BlockStateProperties.ENABLED, false)
-				.setValue(BlockStateProperties.HORIZONTAL_FACING, ctx.getPlayer() != null
-																  ? ctx.getPlayer().getDirection().getOpposite()
-																  : Direction.NORTH);
+				.setValue(BlockStateProperties.HORIZONTAL_FACING,
+						ctx.getPlayer() != null
+						? ctx.getPlayer().getDirection().getOpposite()
+						: Direction.NORTH
+				);
 	}
 }

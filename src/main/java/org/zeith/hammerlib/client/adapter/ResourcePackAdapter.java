@@ -12,7 +12,7 @@ import org.zeith.hammerlib.util.mcf.Resources;
 
 import java.util.*;
 
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber
 public class ResourcePackAdapter
 {
 	public static final List<PackResources> BUILTIN_PACKS = new ArrayList<>();

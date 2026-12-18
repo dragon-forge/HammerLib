@@ -11,6 +11,7 @@ import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -29,11 +30,11 @@ import org.zeith.hammerlib.api.items.tooltip.*;
 import org.zeith.hammerlib.api.lighting.*;
 import org.zeith.hammerlib.api.lighting.impl.IGlowingEntity;
 import org.zeith.hammerlib.api.proxy.IClientProxy;
-import org.zeith.hammerlib.client.adapter.ChatMessageAdapter;
+import org.zeith.hammerlib.client.adapter.*;
 import org.zeith.hammerlib.client.flowgui.reader.*;
 import org.zeith.hammerlib.client.model.SimpleModelGenerator;
 import org.zeith.hammerlib.client.render.tile.*;
-import org.zeith.hammerlib.client.utils.TexturePixelGetter;
+import org.zeith.hammerlib.client.utils.*;
 import org.zeith.hammerlib.core.adapter.*;
 import org.zeith.hammerlib.core.items.tooltip.*;
 import org.zeith.hammerlib.core.scans.ScanRequireStencil;
@@ -94,10 +95,24 @@ public class HLClientProxy
 		modBus.addListener(TexturePixelGetter::reloadTexture);
 		modBus.addListener(this::clientSetup);
 		SimpleModelGenerator.setup();
-
+		
 		NeoForge.EVENT_BUS.register(this);
 		
 		Minecraft.getInstance().resourceManager.registerReloadListener(RunnableReloader.of(FlowguiRegistry::reload));
+		
+		if(ModHelper.inDev() && HLConstants.ENABLE_DEV_RESOURCES)
+		{
+			var devPacks = DevResourcePack.create();
+			if(!devPacks.isEmpty())
+			{
+				for(DevResourcePack devPack : devPacks)
+				{
+					ResourcePackAdapter.registerResourcePack(devPack);
+					HammerLib.LOG.info("HammerLib dev resource pack has been registered to hotswap resources from source set '{}' ({})", devPack.getSourceSet(), devPack.getSource());
+				}
+			} else
+				HammerLib.LOG.error("Failed to locate src/main/resources/");
+		}
 	}
 	
 	private void loadComplete(FMLLoadCompleteEvent e)
@@ -128,13 +143,14 @@ public class HLClientProxy
 //		e.getModels().put(BlockModelShaper.stateToModelLocation(state), null);
 	}
 	
-	@SuppressWarnings({ "rawtypes", "unchecked", "DataFlowIssue" })
+	@SuppressWarnings({"rawtypes", "unchecked", "DataFlowIssue"})
 	public void registerGuis(RegisterMenuScreensEvent e)
 	{
 		e.register(ContainerAPI.TILE_CONTAINER, (MenuScreens.ScreenConstructor) (ctr, inv, txt) -> Cast
 				.optionally(ctr, IScreenContainer.class)
 				.map(c -> c.openScreen(inv, txt))
-				.orElse(null));
+				.orElse(null)
+		);
 	}
 	
 	private void clientSetup(FMLClientSetupEvent e)
@@ -205,7 +221,7 @@ public class HLClientProxy
 							BlockEntityRenderer<?> r = (BlockEntityRenderer<?>) ctr.newInstance();
 							theTesr = c -> r;
 						} else if(ctr.getParameterCount() == 1 &&
-								  ctr.getParameterTypes()[0] == BlockEntityRendererProvider.Context.class)
+								ctr.getParameterTypes()[0] == BlockEntityRendererProvider.Context.class)
 						{
 							theTesr = ctx ->
 							{
@@ -216,7 +232,8 @@ public class HLClientProxy
 								{
 									throw new ReportedException(new CrashReport(
 											"Unable to create BlockEntityRenderer(no-args) for BlockEntityType " +
-											name, err));
+													name, err
+									));
 								}
 							};
 						}
@@ -224,7 +241,8 @@ public class HLClientProxy
 					{
 						throw new ReportedException(new CrashReport(
 								"Unable to create BlockEntityRenderer(no-args) for BlockEntityType " +
-								name, err));
+										name, err
+						));
 					}
 				}
 			}
@@ -258,7 +276,7 @@ public class HLClientProxy
 				try
 				{
 					var spc = providerCls.asSubclass(ParticleProvider.Sprite.class)
-							.getDeclaredConstructor();
+					                     .getDeclaredConstructor();
 					spc.setAccessible(true);
 					e.registerSprite(type, spc.newInstance());
 					return;
@@ -266,7 +284,8 @@ public class HLClientProxy
 				{
 					throw new ReportedException(new CrashReport(
 							"Unable to create ParticleProvider.Sprite(no-args) for ParticleType " +
-							name, ex));
+									name, ex
+					));
 				}
 			}
 			
@@ -275,7 +294,7 @@ public class HLClientProxy
 				try
 				{
 					var spc = providerCls.asSubclass(ParticleEngine.SpriteParticleRegistration.class)
-							.getDeclaredConstructor();
+					                     .getDeclaredConstructor();
 					spc.setAccessible(true);
 					e.registerSpriteSet(type, spc.newInstance());
 					return;
@@ -283,7 +302,8 @@ public class HLClientProxy
 				{
 					throw new ReportedException(new CrashReport(
 							"Unable to create ParticleProvider.Sprite(no-args) for ParticleType " +
-							name, ex));
+									name, ex
+					));
 				}
 			}
 			
@@ -308,17 +328,19 @@ public class HLClientProxy
 					{
 						ctor.setAccessible(true);
 						e.registerSpriteSet(type, set ->
-						{
-							try
-							{
-								return Cast.cast(ctor.newInstance(set));
-							} catch(ReflectiveOperationException ex)
-							{
-								throw new ReportedException(new CrashReport(
-										"Unable to create ParticleProvider(no-args) for ParticleType " +
-										name, ex));
-							}
-						});
+								{
+									try
+									{
+										return Cast.cast(ctor.newInstance(set));
+									} catch(ReflectiveOperationException ex)
+									{
+										throw new ReportedException(new CrashReport(
+												"Unable to create ParticleProvider(no-args) for ParticleType " +
+														name, ex
+										));
+									}
+								}
+						);
 						return;
 					}
 				}
@@ -369,7 +391,7 @@ public class HLClientProxy
 		
 		if(mc.level == null)
 			clientTickTasks.clear();
-
+		
 		tickQueuedTasks(clientTickTasks);
 	}
 	

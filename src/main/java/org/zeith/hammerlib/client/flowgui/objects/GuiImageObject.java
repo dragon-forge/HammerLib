@@ -8,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.zeith.hammerlib.client.flowgui.*;
-import org.zeith.hammerlib.util.colors.ColorHelper;
 import org.zeith.hammerlib.util.java.DirectStorage;
 
 import java.util.function.Supplier;
@@ -21,7 +20,6 @@ public class GuiImageObject
 	public float imgWidth, imgHeight, txWidth, txHeight;
 	
 	public Vec3 color = Vec3.fromRGB24(0xFFFFFFFF);
-	public float alpha = 1F;
 	
 	public final DirectStorage<Float> textureUOffset = DirectStorage.create(p -> uOffset = p, () -> uOffset);
 	public final DirectStorage<Float> textureVOffset = DirectStorage.create(p -> vOffset = p, () -> vOffset);
@@ -57,7 +55,6 @@ public class GuiImageObject
 	public GuiImageObject setTintColor(int argb)
 	{
 		this.color = Vec3.fromRGB24(argb);
-		this.alpha = ColorHelper.getAlpha(argb);
 		return this;
 	}
 	
@@ -72,7 +69,7 @@ public class GuiImageObject
 					width, height,
 					imgWidth, imgHeight,
 					txWidth, txHeight,
-					alpha, color
+					alphaValue, color
 			);
 		});
 	}

@@ -21,7 +21,7 @@ import java.util.function.*;
 
 @Slf4j
 public class GuiObject
-	implements Iterable<GuiObject>
+		implements Iterable<GuiObject>
 {
 	public static final int SIMULATED_MOUSE_BUTTON = -25902376;
 	
@@ -47,6 +47,10 @@ public class GuiObject
 	protected float width, height;
 	protected float rotation;
 	
+	// You want to modify 'rawAlpha' using alpha(f)/mulAlpha(f) methods, and consume 'alphaValue' during rendering.
+	protected float rawAlpha = 1.0F;
+	protected float alphaValue = 1.0F;
+	
 	public final List<Runnable> finishBuilding = new ArrayList<>(0);
 	public final DirectStorage<Point> elementPosition = DirectStorage.create(p -> pos(p.x(), p.y()), () -> pos);
 	public final DirectStorage<Float> elementZPos = DirectStorage.create(this::zOffset, () -> zOffset);
@@ -55,6 +59,7 @@ public class GuiObject
 	public final DirectStorage<Float> elementRotation = DirectStorage.create(this::rotation, () -> rotation);
 	public final DirectStorage<Float> elementWidth = DirectStorage.create(p -> width = p, () -> width);
 	public final DirectStorage<Float> elementHeight = DirectStorage.create(p -> height = p, () -> height);
+	public final DirectStorage<Float> elementAlpha = DirectStorage.create(this::alpha, () -> rawAlpha);
 	
 	public GuiObject(String name)
 	{
@@ -479,6 +484,22 @@ public class GuiObject
 		return this;
 	}
 	
+	public GuiObject alpha(float alpha)
+	{
+		this.rawAlpha = Math.clamp(alpha, 0.0F, 1.0F);
+		return this;
+	}
+	
+	public GuiObject mulAlpha(float alpha)
+	{
+		return alpha(this.rawAlpha * alpha);
+	}
+	
+	protected void computeAlpha(float parentAlpha)
+	{
+		this.alphaValue = Math.clamp(this.rawAlpha * parentAlpha, 0.0F, 1.0F);
+	}
+	
 	public GuiObject sizeContainChildren()
 	{
 		PoseStack pose = new PoseStack();
@@ -849,7 +870,10 @@ public class GuiObject
 	protected void renderChildren(Graphics g, Point globalMousePos)
 	{
 		for(GuiObject child : children)
+		{
+			child.computeAlpha(alphaValue);
 			child.renderObject(g, globalMousePos);
+		}
 	}
 	
 	protected boolean sendMouseDragToChildren(PoseStack ps, Point globalMousePos, int button, Point globalDragPos)

@@ -29,14 +29,6 @@ public class FlowguiScreen<T extends AbstractContainerMenu>
 	}
 	
 	@Override
-	public boolean mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY)
-	{
-		if(root != null && root.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY))
-			return true;
-		return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
-	}
-	
-	@Override
 	protected void renderLabels(GuiGraphics pose, int mouseX, int mouseY)
 	{
 		renderForeground(pose, mouseX, mouseY);
@@ -116,8 +108,51 @@ public class FlowguiScreen<T extends AbstractContainerMenu>
 			init(minecraft, width, height);
 	}
 	
+	protected void updateFields(float partialTime, float smoothPartialTime)
+	{
+	}
+	
 	@Override
 	protected void renderBackground(GuiGraphics pose, float partialTime, int mouseX, int mouseY)
 	{
+		updateFields(partialTime, minecraft.getTimer().getGameTimeDeltaPartialTick(true));
+	}
+	
+	@Override
+	public boolean mouseDragged(double pMouseX, double pMouseY, int pButton, double pDragX, double pDragY)
+	{
+		if(root != null && root.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY))
+			return true;
+		return super.mouseDragged(pMouseX, pMouseY, pButton, pDragX, pDragY);
+	}
+	
+	@Override
+	public boolean mouseScrolled(double pMouseX, double pMouseY, double pScrollX, double pScrollY)
+	{
+		return (root != null && root.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY)) || super.mouseScrolled(pMouseX, pMouseY, pScrollX, pScrollY);
+	}
+	
+	@Override
+	public boolean keyPressed(int pKeyCode, int pScanCode, int pModifiers)
+	{
+		return (root != null && root.keyPressed(pKeyCode, pScanCode, pModifiers)) || super.keyPressed(pKeyCode, pScanCode, pModifiers);
+	}
+	
+	@Override
+	public boolean keyReleased(int pKeyCode, int pScanCode, int pModifiers)
+	{
+		return (root != null && root.keyReleased(pKeyCode, pScanCode, pModifiers)) || super.keyReleased(pKeyCode, pScanCode, pModifiers);
+	}
+	
+	@Override
+	public boolean charTyped(char pCodePoint, int pModifiers)
+	{
+		return (root != null && root.charTyped(pCodePoint, pModifiers)) || super.charTyped(pCodePoint, pModifiers);
+	}
+	
+	@Override
+	public boolean mouseReleased(double pMouseX, double pMouseY, int pButton)
+	{
+		return (root != null && root.mouseReleased(pMouseX, pMouseY, pButton)) || super.mouseReleased(pMouseX, pMouseY, pButton);
 	}
 }

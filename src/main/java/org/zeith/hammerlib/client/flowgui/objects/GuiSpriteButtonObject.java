@@ -59,7 +59,7 @@ public class GuiSpriteButtonObject
 	{
 		RenderSystem.enableBlend();
 		RenderSystem.enableDepthTest();
-		gfx.setColor(1.0F, 1.0F, 1.0F, this.alpha);
+		gfx.setColor(1.0F, 1.0F, 1.0F, this.alphaValue);
 		gfx.drawManaged(() ->
 		{
 			RenderSystem.setShaderTexture(shaderTexture, texture);
@@ -69,7 +69,7 @@ public class GuiSpriteButtonObject
 					0, getTextureY(pos.isMouseWithin(this)),
 					width, height,
 					width, height * 3,
-					alpha, color
+					alphaValue, color
 			);
 		});
 		gfx.setColor(1.0F, 1.0F, 1.0F, 1.0F);

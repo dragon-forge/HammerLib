@@ -1,18 +1,18 @@
 package org.zeith.hammerlib.client.flowgui.objects;
 
 import lombok.Getter;
-import lombok.With;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.*;
 import org.zeith.hammerlib.client.flowgui.*;
+import org.zeith.hammerlib.util.colors.ColorHelper;
 
 public class GuiTextObject
 		extends GuiObject
 {
 	protected @Getter Font font;
 	protected @Getter FormattedCharSequence text;
-	public int color;
+	public float red, green, blue;
 	public boolean shadow;
 	
 	public GuiTextObject(String name, Font font, FormattedCharSequence text, int color, boolean shadow)
@@ -20,14 +20,16 @@ public class GuiTextObject
 		super(name);
 		this.font = font;
 		this.text = text;
-		this.color = color;
 		this.shadow = shadow;
+		setColor(color);
 		updateDimensions();
 	}
 	
 	public GuiTextObject setColor(int color)
 	{
-		this.color = color;
+		this.red = ColorHelper.getRed(color);
+		this.green = ColorHelper.getGreen(color);
+		this.blue = ColorHelper.getBlue(color);
 		return this;
 	}
 	
@@ -65,6 +67,6 @@ public class GuiTextObject
 	@Override
 	protected void render(Graphics gfx, MousePos pos)
 	{
-		gfx.drawString(font, text, 0, 0, color, shadow);
+		gfx.drawString(font, text, 0, 0, FastColor.ARGB32.colorFromFloat(alphaValue, red, green, blue), shadow);
 	}
 }

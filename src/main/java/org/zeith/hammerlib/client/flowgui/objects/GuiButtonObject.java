@@ -33,7 +33,6 @@ public class GuiButtonObject
 			ResourceLocation.withDefaultNamespace("widget/button_highlighted")
 	);
 	
-	public float alpha;
 	protected int packedFGColor;
 	public boolean enabled;
 	public Component message;
@@ -54,19 +53,13 @@ public class GuiButtonObject
 	)
 	{
 		super(name);
-		this.alpha = alpha;
+		this.rawAlpha = alpha;
 		this.packedFGColor = packedFGColor;
 		this.enabled = enabled;
 		this.message = message;
 		this.callback = callback;
 		this.pressSound = pressSound;
 		if(pressSoundPitch != null) this.pressSoundPitch = pressSoundPitch;
-	}
-	
-	public GuiButtonObject setAlpha(float alpha)
-	{
-		this.alpha = alpha;
-		return this;
 	}
 	
 	public GuiButtonObject setPackedFGColor(int packedFGColor)
@@ -112,7 +105,7 @@ public class GuiButtonObject
 		renderButtonBg(gfx, pos);
 		var pGuiGraphics = gfx.gfx();
 		int i = getFGColor();
-		this.renderString(pGuiGraphics, minecraft.font, i | Mth.ceil(this.alpha * 255.0F) << 24);
+		this.renderString(pGuiGraphics, minecraft.font, i | Mth.ceil(this.alphaValue * 255.0F) << 24);
 	}
 	
 	protected void renderButtonBg(Graphics gfx, MousePos pos)
@@ -120,7 +113,7 @@ public class GuiButtonObject
 		RenderSystem.enableBlend();
 		RenderSystem.enableDepthTest();
 		var gg = gfx.gfx();
-		gg.setColor(1.0F, 1.0F, 1.0F, this.alpha);
+		gg.setColor(1.0F, 1.0F, 1.0F, this.alphaValue);
 		gg.blitSprite(getSprite(enabled, pos.isMouseWithin(this)), 0, 0, (int) width, (int) height);
 		gg.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 	}

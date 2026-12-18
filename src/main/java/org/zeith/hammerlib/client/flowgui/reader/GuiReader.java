@@ -7,8 +7,7 @@ import net.minecraft.world.phys.Vec3;
 import org.zeith.hammerlib.HammerLib;
 import org.zeith.hammerlib.abstractions.props.KeyMap;
 import org.zeith.hammerlib.annotations.ide.*;
-import org.zeith.hammerlib.api.data.DataNodeTransformer;
-import org.zeith.hammerlib.api.data.IDataNode;
+import org.zeith.hammerlib.api.data.*;
 import org.zeith.hammerlib.client.flowgui.GuiObject;
 import org.zeith.hammerlib.client.flowgui.data.FlowQuery;
 import org.zeith.hammerlib.client.flowgui.objects.RenderHook;
@@ -19,8 +18,7 @@ import org.zeith.hammerlib.util.mcf.Resources;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
+import java.util.function.*;
 
 import static org.zeith.hammerlib.client.flowgui.reader.ComDrivers.*;
 
@@ -68,6 +66,7 @@ public abstract class GuiReader<T extends GuiObject>
 	
 	@AllowedValues(AllowedValues.BOOLEAN)
 	public static final String KEY_PIVOT_CENTER = "pivot-centered";
+	
 	@AllowJS
 	@AllowedValues(AllowedValues.ANY_FLOAT)
 	public static final String
@@ -85,6 +84,10 @@ public abstract class GuiReader<T extends GuiObject>
 	
 	@AllowedValues("^[^/]+$")
 	public static final String KEY_ID = "id";
+	
+	@AllowJS
+	@AllowedValues(AllowedValues.FLOAT_0_TO_1)
+	public static final @Default("1") String KEY_ALPHA = "alpha";
 	
 	protected abstract T readObject(KeyMap map, String name, IDataNode attributes);
 	
@@ -143,7 +146,11 @@ public abstract class GuiReader<T extends GuiObject>
 		drivePosition(ctx, parentWidth, parentHeight, scaledAxis);
 		
 		//<editor-fold desc="Rotation">
-		driveFloat(ctx, KEY_ROTATION, 0F, false, obj.elementRotation::set);
+		driveFloat(ctx, KEY_ROTATION, 0.0F, false, obj.elementRotation::set);
+		//</editor-fold>
+		
+		//<editor-fold desc="Alpha">
+		driveFloat(ctx, KEY_ALPHA, 1.0F, false, obj.elementAlpha::set);
 		//</editor-fold>
 		
 		//<editor-fold desc="Rotation Point">

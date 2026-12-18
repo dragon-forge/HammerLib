@@ -6,16 +6,12 @@ import net.minecraft.resources.ResourceLocation;
 import org.zeith.hammerlib.abstractions.props.KeyMap;
 import org.zeith.hammerlib.annotations.ide.*;
 import org.zeith.hammerlib.api.data.IDataNode;
-import org.zeith.hammerlib.client.flowgui.objects.GuiEditBoxObject;
 import org.zeith.hammerlib.client.flowgui.objects.GuiTextObject;
-import org.zeith.hammerlib.client.flowgui.reader.FlowguiReader;
-import org.zeith.hammerlib.client.flowgui.reader.GuiReader;
+import org.zeith.hammerlib.client.flowgui.reader.*;
 import org.zeith.hammerlib.proxy.HLConstants;
-import org.zeith.hammerlib.util.java.OptionalBoolean;
-import org.zeith.hammerlib.util.java.Suppliers2;
+import org.zeith.hammerlib.util.java.*;
 import org.zeith.hammerlib.util.mcf.Resources;
 
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import static org.zeith.hammerlib.client.flowgui.reader.ComDrivers.*;
@@ -68,7 +64,7 @@ public class FlowguiLabelReader
 	@Override
 	protected GuiTextObject readObject(KeyMap map, String name, IDataNode node)
 	{
-		var self = new GuiTextObject(name, Minecraft.getInstance().font, Component.empty().getVisualOrderText(), 0xFFFFFFFF, true);
+		var self = new GuiTextObject(name, Minecraft.getInstance().font, Component.empty().getVisualOrderText(), 0xFFFFFF, true);
 		var ctx = getDriverContext(map, node, self);
 		
 		Supplier<OptionalBoolean> bold = readBoolean(ctx, KEY_BOLD);
@@ -78,7 +74,7 @@ public class FlowguiLabelReader
 		Supplier<OptionalBoolean> obfuscated = readBoolean(ctx, KEY_OBFUSCATED);
 		Supplier<ResourceLocation> font = Suppliers2.map(readString(ctx, KEY_FONT), s -> s.isBlank() ? null : Resources.locationOrNull(s));
 		
-		driveColor(ctx, KEY_COLOR, 0xFFFFFFFF, false, self::setColor);
+		driveColor(ctx, KEY_COLOR, 0xFFFFFF, false, self::setColor);
 		driveBool(ctx, KEY_SHADOW, true, false, self::setShadow);
 		driveComponent(ctx, KEY_VALUE, Component.empty(), false, comp ->
 				self.setText(comp.copy().withStyle(st ->
