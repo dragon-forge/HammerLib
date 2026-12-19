@@ -19,6 +19,7 @@ import org.zeith.hammerlib.util.mcf.Resources;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.*;
+import java.util.stream.*;
 
 import static org.zeith.hammerlib.client.flowgui.reader.ComDrivers.*;
 
@@ -27,18 +28,18 @@ public abstract class GuiReader<T extends GuiObject>
 {
 	public static final Map<String, String> TAGS_TO_COMPONENTS = Util.make(new HashMap<>(), m ->
 			Arrays.stream(FlowguiTags.class.getDeclaredFields())
-					.filter(f -> String.class.equals(f.getType()) && f.getName().startsWith("COM_"))
-					.forEach(f ->
-							ReflectionUtil.fetchValue(f, null, String.class)
-									.ifPresent(id -> m.put(f.getName().substring(4), id))
-					)
+			      .filter(f -> String.class.equals(f.getType()) && f.getName().startsWith("COM_"))
+			      .forEach(f ->
+						  ReflectionUtil.fetchValue(f, null, String.class)
+					                    .ifPresent(id -> m.put(f.getName().substring(4), id))
+				  )
 	);
 	
 	@AllowJS
 	@AllowedValues(AllowedValues.BOOLEAN)
 	public static final @Default("(q) => true") String KEY_IF = "if";
 	
-	@AllowedValues({ AllowedValues.BOOLEAN, "^int$" })
+	@AllowedValues({AllowedValues.BOOLEAN, "^int$"})
 	public static final String KEY_CENTERED = "centered";
 	
 	@AllowJS
@@ -73,10 +74,10 @@ public abstract class GuiReader<T extends GuiObject>
 			KEY_PIVOT_X = "pivot-x",
 			KEY_PIVOT_Y = "pivot-y";
 	
-	@AllowedValues({ "^start$", "^left$", "^center$", "^right$", "^end$" })
+	@AllowedValues({"^start$", "^left$", "^center$", "^right$", "^end$"})
 	public static final @Default("left") String KEY_ALIGN_X = "align-x";
 	
-	@AllowedValues({ "^start$", "^top$", "^up$", "^center$", "^bottom$", "^down$", "^end$" })
+	@AllowedValues({"^start$", "^top$", "^up$", "^center$", "^bottom$", "^down$", "^end$"})
 	public static final @Default("left") String KEY_ALIGN_Y = "align-y";
 	
 	@AllowedValues(AllowedValues.RESOURCE_LOCATION)
@@ -84,6 +85,9 @@ public abstract class GuiReader<T extends GuiObject>
 	
 	@AllowedValues("^[^/]+$")
 	public static final String KEY_ID = "id";
+	
+	@AllowedValues("^(?:[a-zA-Z0-9_.-]+\\s*)*$")
+	public static final String KEY_TAGS = "tags";
 	
 	@AllowJS
 	@AllowedValues(AllowedValues.FLOAT_0_TO_1)
@@ -136,6 +140,11 @@ public abstract class GuiReader<T extends GuiObject>
 		obj.finishBuilding.add(() -> finishBuilding(obj, map));
 		
 		Set<String> keys = node$.keys();
+		
+		// Add tags
+		var tagsVal = node$.getString(KEY_TAGS);
+		if(tagsVal != null && !tagsVal.isBlank())
+			obj.tags.addAll(Stream.of(tagsVal.trim().strip().split("\\s+")).filter(s -> !s.isBlank()).collect(Collectors.toSet()));
 		
 		//<editor-fold desc="Size">
 		if(keys.contains(KEY_WIDTH)) node$.getFloat(KEY_WIDTH).ifPresent(obj.elementWidth::set);
@@ -268,7 +277,7 @@ public abstract class GuiReader<T extends GuiObject>
 				}
 		);
 		
-		return new boolean[] { scaledAll || scaledX, scaledAll || scaledY };
+		return new boolean[] {scaledAll || scaledX, scaledAll || scaledY};
 	}
 	
 	private void drivePosition(DriverContext ctx, FloatSupplier parentWidth, FloatSupplier parentHeight, boolean[] scaledAxis)

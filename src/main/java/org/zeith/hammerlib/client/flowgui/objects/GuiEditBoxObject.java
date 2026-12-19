@@ -4,7 +4,8 @@ import lombok.Builder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
-import org.zeith.hammerlib.client.flowgui.objects.base.GuiWidgetWrapperObject;
+import org.zeith.hammerlib.client.flowgui.objects.base.*;
+import org.zeith.hammerlib.client.flowgui.objects.base.BaseObjectBuilder;
 
 import java.util.function.Consumer;
 
@@ -44,6 +45,7 @@ public class GuiEditBoxObject
 	}
 	
 	public static class EditBoxBuilder
+			extends BaseObjectBuilder<EditBoxBuilder>
 			implements TextBoxProperties<EditBoxBuilder>
 	{
 		private EditBoxBuilder name(String name)
@@ -58,6 +60,17 @@ public class GuiEditBoxObject
 			if(this.initializer == null) this.initializer = initializer;
 			else this.initializer = this.initializer.andThen(initializer);
 			return this;
+		}
+		
+		@Override
+		protected EditBoxBuilder self()
+		{
+			return this;
+		}
+		
+		public GuiEditBoxObject build()
+		{
+			return decorateBase(new GuiEditBoxObject(this.name, this.initializer));
 		}
 	}
 }

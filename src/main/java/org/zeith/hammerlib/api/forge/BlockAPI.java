@@ -5,6 +5,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.*;
 import org.zeith.api.level.IBlockEntityLevel;
 import org.zeith.hammerlib.api.tiles.ISidedTickableTile;
 import org.zeith.hammerlib.core.adapter.BlockEntityAdapter;
@@ -20,6 +22,47 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public class BlockAPI
 {
+	/**
+	 * Perform N ticks for a given block if it has a {@link BlockEntity}.
+	 *
+	 * @param level
+	 * 		The level where to tick the {@link BlockEntity}
+	 * @param pos
+	 * 		The position in the world where {@link BlockEntity} is located
+	 * @param ticks
+	 * 		The amount of ticks to run for the {@link BlockEntity} ticker.
+	 *
+	 * @return True if the chunk is loaded, a {@link BlockEntityTicker} is present and at least one tick is performed.
+	 */
+	public static boolean tick(@NotNull Level level, @NotNull BlockPos pos, int ticks)
+	{
+		var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+		if(chunk == null) return false;
+		
+		TickingBlockEntity ticker = getTickerIn(chunk, pos);
+		if(ticker != null && !ticker.isRemoved())
+		{
+			for(int j = 0; j < ticks; j++)
+				ticker.tick();
+			return ticks > 0;
+		}
+		
+		return false;
+	}
+	
+	/**
+	 * Get a {@link TickingBlockEntity} wrapper of {@link BlockEntityTicker} to pass ticking calls to.
+	 *
+	 * @param chunk
+	 * 		The {@link LevelChunk} which contains the {@link BlockPos} and maybe the ticker.
+	 * @param pos
+	 * 		The position of a ticker within the given chunk, in world-space (absolute) coordinates.
+	 */
+	public static @Nullable TickingBlockEntity getTickerIn(@NotNull LevelChunk chunk, @NotNull BlockPos pos)
+	{
+		return chunk.tickersInLevel.get(pos);
+	}
+	
 	/**
 	 * Returns a {@link BlockEntityTicker} that ticks all {@link TileSyncableTickable} instances.
 	 *

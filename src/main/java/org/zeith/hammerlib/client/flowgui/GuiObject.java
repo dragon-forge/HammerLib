@@ -11,6 +11,7 @@ import org.jetbrains.annotations.*;
 import org.joml.*;
 import org.jspecify.annotations.NonNull;
 import org.zeith.hammerlib.client.flowgui.objects.*;
+import org.zeith.hammerlib.client.flowgui.selector.GuiSelector;
 import org.zeith.hammerlib.client.flowgui.util.*;
 import org.zeith.hammerlib.util.java.*;
 import org.zeith.hammerlib.util.math.Point;
@@ -51,6 +52,7 @@ public class GuiObject
 	protected float rawAlpha = 1.0F;
 	protected float alphaValue = 1.0F;
 	
+	public final @Getter Set<String> tags = new HashSet<>();
 	public final List<Runnable> finishBuilding = new ArrayList<>(0);
 	public final DirectStorage<Point> elementPosition = DirectStorage.create(p -> pos(p.x(), p.y()), () -> pos);
 	public final DirectStorage<Float> elementZPos = DirectStorage.create(this::zOffset, () -> zOffset);
@@ -65,6 +67,11 @@ public class GuiObject
 	{
 		if(name.contains("/")) throw new IllegalArgumentException("GuiObject's path can not have '/' character.");
 		this.originalName = this.name = name;
+	}
+	
+	public boolean hasAllTags(Collection<String> tags)
+	{
+		return this.tags.containsAll(tags);
 	}
 	
 	public GuiObject addTooltip(Supplier<Tooltip> tooltipSupplier)
@@ -172,6 +179,55 @@ public class GuiObject
 		
 		GuiObject o = byName.get(name);
 		return o != null ? o.findByPath(path.substring(nextSlash + 1)) : null;
+	}
+	
+	public @Nullable List<GuiObject> findAllByTag(String path)
+	{
+		List<GuiObject> found = new ArrayList<>();
+		visitObjects(c ->
+		{
+			if(c.tags.contains(path))
+				found.add(c);
+		});
+		return found;
+	}
+	
+	public @Nullable List<GuiObject> findAllByName(String path)
+	{
+		List<GuiObject> found = new ArrayList<>();
+		visitObjects(c ->
+		{
+			if(c.getName().equals(path))
+				found.add(c);
+		});
+		return found;
+	}
+	
+	public @Nullable List<GuiObject> findAllByNameIgnoreCase(String path)
+	{
+		List<GuiObject> found = new ArrayList<>();
+		visitObjects(c ->
+		{
+			if(c.getName().equalsIgnoreCase(path))
+				found.add(c);
+		});
+		return found;
+	}
+	
+	public @NotNull List<GuiObject> select(String selector)
+	{
+		return select(GuiSelector.parse(selector));
+	}
+	
+	public @NotNull List<GuiObject> select(Predicate<GuiObject> selector)
+	{
+		List<GuiObject> found = new ArrayList<>();
+		visitObjects(c ->
+		{
+			if(selector.test(c))
+				found.add(c);
+		});
+		return found;
 	}
 	
 	private String myPathCache;
@@ -945,7 +1001,7 @@ public class GuiObject
 	@Override
 	public String toString()
 	{
-		return simpleName + '{' + getName() + '}';
+		return simpleName + "{name=" + getName() + ",tags=" + tags + ",chilren=" + childrenView + '}';
 	}
 	
 	/**

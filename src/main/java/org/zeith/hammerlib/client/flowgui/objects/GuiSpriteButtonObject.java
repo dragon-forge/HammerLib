@@ -10,6 +10,7 @@ import net.minecraft.sounds.*;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.zeith.hammerlib.client.flowgui.*;
+import org.zeith.hammerlib.client.flowgui.objects.base.BaseObjectBuilder;
 import org.zeith.hammerlib.util.java.Cast;
 
 import java.util.function.Supplier;
@@ -96,10 +97,22 @@ public class GuiSpriteButtonObject
 	}
 	
 	public static class SpriteButtonBuilder
+			extends BaseObjectBuilder<SpriteButtonBuilder>
 	{
 		public SpriteButtonBuilder setPressSound(Holder<SoundEvent> sound)
 		{
 			return this.pressSound(Cast.constant(sound));
+		}
+		
+		@Override
+		protected SpriteButtonBuilder self()
+		{
+			return this;
+		}
+		
+		public GuiSpriteButtonObject build()
+		{
+			return decorateBase(new GuiSpriteButtonObject(this.name, this.alpha, this.packedFGColor, this.enabled, this.message, this.callback, this.pressSound, this.pressSoundPitch, this.customTexture, this.color));
 		}
 	}
 }

@@ -22,9 +22,11 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.*;
+import org.zeith.hammerlib.client.render.world.VirtualWorldGeometry;
 import org.zeith.hammerlib.event.listeners.TagsUpdateListener;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 public class VirtualWorld
 		implements LevelReader, Iterable<BlockPos>
@@ -34,7 +36,7 @@ public class VirtualWorld
 	public Long2ObjectMap<BlockEntity> tiles = new Long2ObjectOpenHashMap<>();
 	public Long2ObjectMap<BlockState> states = new Long2ObjectOpenHashMap<>();
 	
-	public IVirtualWorldState renderState;
+	public CompletableFuture<VirtualWorldGeometry> renderState;
 	
 	protected int minX, minY, minZ, maxX, maxY, maxZ;
 	
@@ -48,7 +50,7 @@ public class VirtualWorld
 	public void resetRenderState()
 	{
 		if(renderState != null)
-			renderState.dispose();
+			renderState.thenAccept(IVirtualWorldState::dispose);
 		renderState = null;
 	}
 	
@@ -93,10 +95,20 @@ public class VirtualWorld
 			maxY = Math.max(pos.getY(), maxY);
 			maxZ = Math.max(pos.getZ(), maxZ);
 		}
-		this.states.put(l, state);
+		
+		var hasChanged = !Objects.equals(this.states.put(l, state), state);
+		
+		updateTile:
 		if(state.getBlock() instanceof EntityBlock eb)
+		{
+			var prevTile = tiles.get(l);
+			if(prevTile != null && prevTile.isValidBlockState(state)) break updateTile;
+			if(prevTile != null) prevTile.setRemoved();
 			tiles.put(l, eb.newBlockEntity(pos, state));
-		resetRenderState();
+		}
+		
+		if(hasChanged)
+			resetRenderState();
 	}
 	
 	public AABB getWorldBoundary()

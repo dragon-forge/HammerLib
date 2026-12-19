@@ -1,6 +1,7 @@
 package org.zeith.hammerlib.client.render.world;
 
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.math.Transformation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.block.*;
@@ -10,9 +11,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.pipeline.TransformingVertexPipeline;
+import org.jetbrains.annotations.NotNull;
 import org.zeith.hammerlib.util.world.VirtualWorld;
 
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
 
 import static net.neoforged.neoforge.client.model.data.ModelData.EMPTY;
 
@@ -23,42 +27,69 @@ public class VirtualWorldRenderer
 	private final Map<RenderType, List<Map.Entry<BlockPos, ModelData>>> renderBuckets = new LinkedHashMap<>();
 	private final Map<RenderType, List<BlockPos>> fluidRenderBuckets = new LinkedHashMap<>();
 	
-	public static VirtualWorldGeometry compile(VirtualWorld world, VertexSorting vertexSorting)
+	public static @NotNull VirtualWorldGeometry compile(VirtualWorld world, VertexSorting vertexSorting)
 	{
 		// Hasn't changed, reuse from cache
-		if(world.renderState instanceof VirtualWorldGeometry state && !state.disposed) return state;
+		CompletableFuture<VirtualWorldGeometry> prevState = world.renderState;
+		if(prevState != null)
+		{
+			var v = prevState.join();
+			if(!v.isDisposed()) return v;
+		}
+		return uploadGeometry(renderToBuffers(world, new PoseStack()), vertexSorting);
+	}
+	
+	public static @NotNull CompletableFuture<VirtualWorldGeometry> compileAsync(VirtualWorld world, VertexSorting vertexSorting)
+	{
+		// Hasn't changed, reuse from cache
+		CompletableFuture<VirtualWorldGeometry> prevState = world.renderState;
+		if(prevState != null) return prevState;
 		
-		Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
-		PoseStack pose = new PoseStack();
+		CompletableFuture<VirtualWorldGeometry> state = new CompletableFuture<>();
+		world.renderState = state;
+		Thread.ofVirtual().name("VirtualWorldGeometryBuilder").start(() ->
+		{
+			var buffers = renderToBuffers(world, new PoseStack());
+			Minecraft.getInstance().execute(() -> state.complete(uploadGeometry(buffers, vertexSorting)));
+		});
 		
-		MultiBufferSource buffers = type -> builders.computeIfAbsent(type, t -> new BufferBuilder(new ByteBufferBuilder(t.bufferSize()), VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK));
+		return state;
+	}
+	
+	public static VirtualWorldGeometry uploadGeometry(Map<RenderType, BufferBuilder> buffers, VertexSorting vertexSorting)
+	{
+		var geometry = new VirtualWorldGeometry();
+		for(var entry : buffers.entrySet())
+		{
+			MeshData mesh = entry.getValue().build();
+			if(mesh == null) continue;
+			
+			if(entry.getKey() == RenderType.translucent())
+				mesh.sortQuads(new ByteBufferBuilder(1024), vertexSorting);
+			
+			var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+			buffer.bind();
+			buffer.upload(mesh);
+			VertexBuffer.unbind();
+			
+			geometry.buffers.put(entry.getKey(), buffer);
+		}
 		
+		geometry.setPopulated();
+		return geometry;
+	}
+	
+	public static Map<RenderType, BufferBuilder> renderToBuffers(VirtualWorld world, PoseStack pose)
+	{
 		ModelBlockRenderer.enableCaching();
 		try
 		{
+			Map<RenderType, BufferBuilder> builders = new LinkedHashMap<>();
+			MultiBufferSource buffers = type -> builders.computeIfAbsent(type, t -> new BufferBuilder(new ByteBufferBuilder(t.bufferSize()), VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK));
 			VirtualWorldRenderer renderer = new VirtualWorldRenderer();
 			renderer.collectRenderBuckets(world);
 			renderer.render(world, buffers, pose);
-			
-			var geometry = new VirtualWorldGeometry();
-			for(var entry : builders.entrySet())
-			{
-				MeshData mesh = entry.getValue().build();
-				if(mesh == null) continue;
-				
-				if(entry.getKey() == RenderType.translucent())
-					mesh.sortQuads(new ByteBufferBuilder(1024), vertexSorting);
-				
-				var buffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-				buffer.bind();
-				buffer.upload(mesh);
-				VertexBuffer.unbind();
-				
-				geometry.buffers.put(entry.getKey(), buffer);
-			}
-			
-			world.renderState = geometry;
-			return geometry;
+			return builders;
 		} finally
 		{
 			ModelBlockRenderer.clearCache();
@@ -200,10 +231,11 @@ public class VirtualWorldRenderer
 			ps.pushPose();
 			int xoff = pos.getX() & 15, yoff = pos.getY() & 15, zoff = pos.getZ() & 15;
 			ps.translate(pos.getX() - xoff, pos.getY() - yoff, pos.getZ() - zoff);
+			
 			renderer.renderLiquid(
 					pos,
 					world,
-					consumer,
+					new TransformingVertexPipeline(consumer, new Transformation(ps.last().pose())),
 					state,
 					fs
 			);

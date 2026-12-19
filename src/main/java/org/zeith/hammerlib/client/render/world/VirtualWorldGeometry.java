@@ -17,10 +17,21 @@ public class VirtualWorldGeometry
 	
 	protected boolean disposed;
 	protected long lastUsed = System.nanoTime();
+	protected long populatedAt = System.nanoTime();
 	
 	public Duration sinceLastUse()
 	{
 		return Duration.ofNanos(System.nanoTime() - lastUsed);
+	}
+	
+	public Duration sincePopulated()
+	{
+		return Duration.ofNanos(System.nanoTime() - populatedAt);
+	}
+	
+	public void setPopulated()
+	{
+		populatedAt = System.nanoTime();
 	}
 	
 	public void markUsed()

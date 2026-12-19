@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.*;
 import org.jetbrains.annotations.NotNull;
 import org.zeith.hammerlib.client.flowgui.*;
+import org.zeith.hammerlib.client.flowgui.objects.base.BaseObjectBuilder;
 import org.zeith.hammerlib.client.utils.GLStencil;
 import org.zeith.hammerlib.util.java.Cast;
 import org.zeith.hammerlib.util.math.Point;
@@ -207,10 +208,22 @@ public class GuiButtonObject
 	}
 	
 	public static class GuiButtonObjectBuilder
+			extends BaseObjectBuilder<GuiButtonObjectBuilder>
 	{
 		private GuiButtonObjectBuilder name(String name)
 		{
 			this.name = name;
+			return this;
+		}
+		
+		public GuiButtonObject build()
+		{
+			return decorateBase(new GuiButtonObject(this.name, this.alpha, this.packedFGColor, this.enabled, this.message, this.callback, this.pressSound, this.pressSoundPitch));
+		}
+		
+		@Override
+		protected GuiButtonObjectBuilder self()
+		{
 			return this;
 		}
 	}
