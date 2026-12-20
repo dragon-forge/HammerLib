@@ -230,16 +230,15 @@ public class VirtualWorld
 	}
 	
 	@Override
-	public int getBlockTint(BlockPos pBlockPos, ColorResolver pColorResolver)
+	public Holder<Biome> getUncachedNoiseBiome(int pX, int pY, int pZ)
 	{
-		var biome = registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).get(Biomes.PLAINS);
-		return biome != null ? pColorResolver.getColor(biome, pBlockPos.getX(), pBlockPos.getZ()) : 0xFFFFFF;
+		return registryAccess().holderOrThrow(Biomes.PLAINS);
 	}
 	
 	@Override
-	public Holder<Biome> getUncachedNoiseBiome(int pX, int pY, int pZ)
+	public Holder<Biome> getBiome(BlockPos pPos)
 	{
-		return null;
+		return getUncachedNoiseBiome(pPos.getX(), pPos.getY(), pPos.getZ());
 	}
 	
 	@Override

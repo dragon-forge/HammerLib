@@ -2,8 +2,10 @@ package org.zeith.hammerlib.util.world;
 
 import it.unimi.dsi.fastutil.longs.*;
 import net.minecraft.core.*;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
 import net.minecraft.world.level.*;
+import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Range;
 import org.zeith.hammerlib.api.io.ICompoundSerializable;
@@ -14,6 +16,7 @@ public class WorldSnapshot
 {
 	public final Long2ByteMap blockLights = new Long2ByteOpenHashMap();
 	public final Long2ByteMap skyLights = new Long2ByteOpenHashMap();
+	public final Long2ObjectMap<Holder<Biome>> biomes = new Long2ObjectOpenHashMap<>();
 	
 	public WorldSnapshot()
 	{
@@ -56,6 +59,23 @@ public class WorldSnapshot
 		}
 		blockLights.put(serial, (byte) src.getBrightness(LightLayer.BLOCK, pos));
 		skyLights.put(serial, (byte) src.getBrightness(LightLayer.SKY, pos));
+		biomes.put(serial, src.getBiome(pos));
+	}
+	
+	@Override
+	public Holder<Biome> getUncachedNoiseBiome(int pX, int pY, int pZ)
+	{
+		var h = biomes.get(BlockPos.asLong(pX, pY, pZ));
+		if(h != null) return h;
+		return super.getUncachedNoiseBiome(pX, pY, pZ);
+	}
+	
+	@Override
+	public Holder<Biome> getBiome(BlockPos pPos)
+	{
+		var h = biomes.get(pPos.asLong());
+		if(h != null) return h;
+		return super.getUncachedNoiseBiome(pPos.getX(), pPos.getY(), pPos.getZ());
 	}
 	
 	protected void copyTile(BlockEntity src, BlockEntity dst, RegistryAccess registries)
@@ -84,6 +104,7 @@ public class WorldSnapshot
 	{
 		var nbt = new CompoundTag();
 		BlockPalette palette = new BlockPalette();
+		HolderPalette<Biome> biomes = new HolderPalette<>(Registries.BIOME, provider.holderOrThrow(Biomes.PLAINS));
 		
 		var blocksTag = new ListTag();
 		
@@ -94,6 +115,7 @@ public class WorldSnapshot
 			
 			blk.putLong("P", l);
 			blk.putInt("I", palette.map(getBlockState(pos)));
+			blk.putInt("O", biomes.map(getBiome(pos)));
 			blk.putByte("B", blockLights.get(l));
 			blk.putByte("S", skyLights.get(l));
 			
@@ -105,6 +127,7 @@ public class WorldSnapshot
 		
 		nbt.put("Blocks", blocksTag);
 		nbt.put("Palette", palette.serializeNBT(provider));
+		nbt.put("Biomes", biomes.serializeNBT(provider));
 		
 		return nbt;
 	}
@@ -113,7 +136,9 @@ public class WorldSnapshot
 	public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt)
 	{
 		BlockPalette palette = new BlockPalette();
+		HolderPalette<Biome> biomeMap = new HolderPalette<>(Registries.BIOME, provider.holderOrThrow(Biomes.PLAINS));
 		palette.deserializeNBT(provider, nbt.getList("Palette", Tag.TAG_COMPOUND));
+		biomeMap.deserializeNBT(provider, nbt.getList("Biomes", Tag.TAG_STRING));
 		
 		var blocksTag = nbt.getList("Blocks", Tag.TAG_COMPOUND);
 		for(int i = 0, len = blocksTag.size(); i < len; i++)
@@ -125,6 +150,7 @@ public class WorldSnapshot
 			setBlock(pos, palette.unmap(blk.getInt("I")));
 			blockLights.put(l, blk.getByte("B"));
 			skyLights.put(l, blk.getByte("S"));
+			biomes.put(l, biomeMap.unmap(blk.getInt("O")));
 			
 			var te = getBlockEntity(pos);
 			if(te != null && blk.contains("T", Tag.TAG_COMPOUND)) te.loadWithComponents(blk.getCompound("T"), provider);
