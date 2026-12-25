@@ -4,7 +4,7 @@ import org.zeith.hammerlib.client.flowgui.GuiObject;
 
 import java.util.function.Predicate;
 
-public enum ChildFilter
+public enum SelectorFilter
 		implements Predicate<GuiObject>
 {
 	FIRST_CHILD
@@ -28,8 +28,16 @@ public enum ChildFilter
 							!parent.getChildren().isEmpty() &&
 							parent.getChildren().getLast() == obj;
 				}
+			},
+	HOVER
+			{
+				@Override
+				public boolean test(GuiObject obj)
+				{
+					return obj.isHoveredOver();
+				}
 			};
 	
 	@Override
-	public abstract boolean test(GuiObject guiObject);
+	public abstract boolean test(GuiObject obj);
 }

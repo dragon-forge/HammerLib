@@ -5,9 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.*;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import org.zeith.hammerlib.api.forge.StreamCodecs;
 
 import java.util.*;
 
@@ -22,6 +25,25 @@ public class BlockPalette
 	{
 		stateMap.defaultReturnValue(-1);
 	}
+	
+	public static final StreamCodec<RegistryFriendlyByteBuf, BlockPalette> STREAM_CODEC = StreamCodec.of((buf, val) ->
+			{
+				buf.writeVarInt(val.byIndex.size());
+				for(var state : val.byIndex)
+					StreamCodecs.BLOCK_STATE.encode(buf, state);
+			}, (buf) ->
+			{
+				BlockPalette val = new BlockPalette();
+				int entries = buf.readVarInt();
+				for(int i = 0; i < entries; i++)
+				{
+					BlockState state = StreamCodecs.BLOCK_STATE.decode(buf);
+					val.byIndex.add(state);
+					val.stateMap.put(state, i);
+				}
+				return val;
+			}
+	);
 	
 	public void clear()
 	{

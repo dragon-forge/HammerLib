@@ -4,8 +4,11 @@ import it.unimi.dsi.fastutil.objects.*;
 import lombok.extern.slf4j.Slf4j;
 import net.minecraft.core.*;
 import net.minecraft.nbt.*;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import org.jetbrains.annotations.NotNull;
 import org.zeith.hammerlib.util.mcf.Resources;
 
 import java.util.*;
@@ -18,9 +21,33 @@ public class HolderPalette<T>
 	protected final List<Holder<T>> byIndex = new ArrayList<>();
 	
 	protected final ResourceKey<? extends Registry<T>> registry;
-	protected final Holder<T> fallback;
+	protected final @NotNull Holder<T> fallback;
 	
-	public HolderPalette(ResourceKey<? extends Registry<T>> registry, Holder<T> fallback)
+	public static <T> StreamCodec<RegistryFriendlyByteBuf, HolderPalette<T>> streamCodec(ResourceKey<? extends Registry<T>> registry)
+	{
+		return StreamCodec.of((buf, palette) ->
+				{
+					buf.writeResourceKey(palette.fallback.getKey());
+					buf.writeVarInt(palette.byIndex.size());
+					for(var entry : palette.byIndex)
+						buf.writeResourceKey(entry.getKey());
+				}, (buf) ->
+				{
+					Registry<T> reg = buf.registryAccess().registryOrThrow(registry);
+					HolderPalette<T> val = new HolderPalette<>(registry, reg.getHolderOrThrow(buf.readResourceKey(registry)));
+					int entries = buf.readVarInt();
+					for(int i = 0; i < entries; i++)
+					{
+						var state = reg.getHolderOrThrow(buf.readResourceKey(registry));
+						val.byIndex.add(state);
+						val.stateMap.put(state, i);
+					}
+					return val;
+				}
+		);
+	}
+	
+	public HolderPalette(ResourceKey<? extends Registry<T>> registry, @NotNull Holder<T> fallback)
 	{
 		this.registry = registry;
 		this.fallback = fallback;

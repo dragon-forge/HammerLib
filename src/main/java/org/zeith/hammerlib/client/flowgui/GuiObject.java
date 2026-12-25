@@ -41,7 +41,10 @@ public class GuiObject
 	
 	protected RenderHook preRenderHandler = RenderHook.list();
 	protected RenderHook postRenderHandler = RenderHook.list();
-	protected boolean enabled = true, visible = true;
+	
+	@Getter
+	protected boolean enabled = true, visible = true, isHoveredOver = false;
+	
 	protected float zOffset;
 	protected Point pos = Point.ZERO, pivot = Point.ZERO;
 	protected Vec3 scale = ONE;
@@ -780,6 +783,8 @@ public class GuiObject
 		
 		Vector3f v = untransform(ps).transformPosition(globalMousePos.x(), globalMousePos.y(), 0, new Vector3f());
 		var mouse = new MousePos(globalMousePos, v.x, v.y);
+		
+		isHoveredOver = mouse.isMouseWithin(this);
 		
 		if(visible)
 		{

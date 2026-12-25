@@ -12,8 +12,9 @@ public class SelectorParser
 	static
 	{
 		registerGlobalPseudoParser("has", DescendantSelector::parse);
-		registerGlobalPseudoParser("first-child", p -> ChildFilter.FIRST_CHILD);
-		registerGlobalPseudoParser("last-child", c -> ChildFilter.LAST_CHILD);
+		registerGlobalPseudoParser("first-child", p -> SelectorFilter.FIRST_CHILD);
+		registerGlobalPseudoParser("last-child", c -> SelectorFilter.LAST_CHILD);
+		registerGlobalPseudoParser("hover", c -> SelectorFilter.HOVER);
 	}
 	
 	private final Map<String, IFunctionParser> parsers;
